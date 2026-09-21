@@ -1,0 +1,13 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Main (CP866, внешнее окно)",
+            "request": "launch",
+            "mainClass": "ru.mirea.fitness.Main",
+            "console": "externalTerminal",
+            "vmArgs": "-Dstdout.encoding=CP866 -Dstderr.encoding=CP866 -Dstdin.encoding=CP866"
+        }
+    ]
+}
