@@ -4,6 +4,7 @@ import ru.mirea.fitness.exception.BusinessException;
 import ru.mirea.fitness.exception.EntityNotFoundException;
 import ru.mirea.fitness.model.Client;
 import ru.mirea.fitness.repository.ClientRepository;
+import ru.mirea.fitness.util.Validator;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -17,13 +18,19 @@ public class ClientService {
     }
 
     public Client create(String fullName, String email, String phone, LocalDate birthDate) {
-        validate(fullName, email, phone, birthDate);
-        if (repo.existsByEmail(email)) {
-            throw new BusinessException("Клиент с email " + email + " уже существует");
+        Validator.validateFullName(fullName);
+        Validator.validateEmail(email);
+        Validator.validatePhone(phone);
+        Validator.validateBirthDate(birthDate);
+
+        String normalizedEmail = email.trim().toLowerCase();
+        if (repo.existsByEmail(normalizedEmail)) {
+            throw new BusinessException("Клиент с email " + normalizedEmail + " уже существует");
         }
+
         Client c = new Client();
-        c.setFullName(fullName.trim());
-        c.setEmail(email.trim().toLowerCase());
+        c.setFullName(normalizeName(fullName));
+        c.setEmail(normalizedEmail);
         c.setPhone(phone.trim());
         c.setBirthDate(birthDate);
         return repo.save(c);
@@ -32,14 +39,19 @@ public class ClientService {
     public void update(Long id, String fullName, String email, String phone, LocalDate birthDate) {
         Client existing = repo.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Клиент #" + id + " не найден"));
-        validate(fullName, email, phone, birthDate);
 
-        // email меняется -> проверяем уникальность
-        if (!existing.getEmail().equalsIgnoreCase(email) && repo.existsByEmail(email)) {
-            throw new BusinessException("Email " + email + " уже занят другим клиентом");
+        Validator.validateFullName(fullName);
+        Validator.validateEmail(email);
+        Validator.validatePhone(phone);
+        Validator.validateBirthDate(birthDate);
+
+        String normalizedEmail = email.trim().toLowerCase();
+        if (!existing.getEmail().equalsIgnoreCase(normalizedEmail)
+                && repo.existsByEmail(normalizedEmail)) {
+            throw new BusinessException("Email " + normalizedEmail + " уже занят другим клиентом");
         }
-        existing.setFullName(fullName.trim());
-        existing.setEmail(email.trim().toLowerCase());
+        existing.setFullName(normalizeName(fullName));
+        existing.setEmail(normalizedEmail);
         existing.setPhone(phone.trim());
         existing.setBirthDate(birthDate);
         repo.update(existing);
@@ -59,19 +71,21 @@ public class ClientService {
 
     public Optional<Client> tryGet(Long id) { return repo.findById(id); }
 
-    public List<Client> findAll()                      { return repo.findAll(); }
-    public List<Client> searchByName(String q)         { return repo.searchByName(q); }
-    public List<Client> searchByEmail(String q)        { return repo.searchByEmail(q); }
-    public long count()                                { return repo.count(); }
+    public List<Client> findAll()               { return repo.findAll(); }
+    public List<Client> searchByName(String q)  { return repo.searchByName(q); }
+    public List<Client> searchByEmail(String q) { return repo.searchByEmail(q); }
+    public long count()                         { return repo.count(); }
+    public boolean emailExists(String email)    { return repo.existsByEmail(email); }
 
-    private void validate(String fullName, String email, String phone, LocalDate birthDate) {
-        if (fullName == null || fullName.isBlank())
-            throw new BusinessException("ФИО обязательно");
-        if (email == null || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))
-            throw new BusinessException("Некорректный email");
-        if (phone == null || phone.isBlank())
-            throw new BusinessException("Телефон обязателен");
-        if (birthDate == null || birthDate.isAfter(LocalDate.now()))
-            throw new BusinessException("Некорректная дата рождения");
+    private String normalizeName(String fullName) {
+        String[] parts = fullName.trim().split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(Character.toUpperCase(p.charAt(0)));
+            if (p.length() > 1) sb.append(p.substring(1).toLowerCase());
+        }
+        return sb.toString();
     }
 }

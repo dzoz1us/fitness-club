@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="ru.mirea.fitness.fx.ClientsTabController">
+
+    <top>
+        <ToolBar>
+            <Button text="Добавить клиента" onAction="#handleAdd"/>
+            <Button text="Редактировать" onAction="#handleEdit"/>
+            <Button text="Удалить" onAction="#handleDelete"/>
+            <Separator/>
+            <Button text="Обновить" onAction="#handleRefresh"/>
+        </ToolBar>
+    </top>
+
+    <center>
+        <VBox spacing="10">
+            <padding>
+                <Insets top="10" right="10" bottom="10" left="10"/>
+            </padding>
+            <TableView fx:id="clientTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="colClientId" text="ID" prefWidth="50"/>
+                    <TableColumn fx:id="colFullName" text="ФИО" prefWidth="250"/>
+                    <TableColumn fx:id="colEmail" text="Email" prefWidth="200"/>
+                    <TableColumn fx:id="colPhone" text="Телефон" prefWidth="150"/>
+                    <TableColumn fx:id="colBirthDate" text="Дата рождения" prefWidth="120"/>
+                </columns>
+            </TableView>
+        </VBox>
+    </center>
+</BorderPane>

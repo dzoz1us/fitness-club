@@ -11,10 +11,12 @@ import ru.mirea.fitness.service.ApplicationService;
 import ru.mirea.fitness.service.ClientService;
 import ru.mirea.fitness.service.StatisticsService;
 import ru.mirea.fitness.util.ExcelExporter;
+import ru.mirea.fitness.util.Validator;
 
 import java.io.File;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Scanner;
 
@@ -22,8 +24,7 @@ public class ConsoleUI {
     private static final String CANCEL = "cancel";
     private static final String EXPORT_FILE_NAME = "applications.xlsx";
 
-    private final Scanner scanner = new Scanner(System.in,
-        java.nio.charset.Charset.forName("CP866"));
+    private final Scanner scanner = new Scanner(System.in, java.nio.charset.Charset.forName("CP866"));
     private final ClientService clientService;
     private final ApplicationService appService;
     private final StatisticsService statisticsService;
@@ -125,10 +126,10 @@ public class ConsoleUI {
     }
 
     private void createClient() {
-        String fullName = readString("ФИО: ");
-        String email = readString("Email: ");
-        String phone = readString("Телефон: ");
-        LocalDate birth = readDate("Дата рождения (yyyy-MM-dd): ");
+        String fullName = readValidFullName("ФИО: ", null);
+        String email    = readValidEmail("Email: ", null);
+        String phone    = readValidPhone("Телефон: ", null);
+        LocalDate birth = readValidBirthDate("Дата рождения (yyyy-MM-dd): ", null);
         Client c = clientService.create(fullName, email, phone, birth);
         System.out.println("Создан клиент: " + c);
     }
@@ -141,14 +142,14 @@ public class ConsoleUI {
     private void updateClient() {
         Long id = readLong("ID клиента для изменения: ");
         Client existing = clientService.getById(id);
-        String fullName = readString("Новое ФИО [" + existing.getFullName() + "]: ");
-        if (fullName.isBlank()) fullName = existing.getFullName();
-        String email = readString("Новый email [" + existing.getEmail() + "]: ");
-        if (email.isBlank()) email = existing.getEmail();
-        String phone = readString("Новый телефон [" + existing.getPhone() + "]: ");
-        if (phone.isBlank()) phone = existing.getPhone();
-        LocalDate birth = readDate("Новая дата рождения [" + existing.getBirthDate() + "]: ");
-        if (birth == null) birth = existing.getBirthDate();
+        String fullName = readValidFullName(
+                "Новое ФИО [" + existing.getFullName() + "]: ", existing.getFullName());
+        String email = readValidEmail(
+                "Новый email [" + existing.getEmail() + "]: ", existing.getEmail());
+        String phone = readValidPhone(
+                "Новый телефон [" + existing.getPhone() + "]: ", existing.getPhone());
+        LocalDate birth = readValidBirthDate(
+                "Новая дата рождения [" + existing.getBirthDate() + "]: ", existing.getBirthDate());
         clientService.update(id, fullName, email, phone, birth);
         System.out.println("Клиент обновлён.");
     }
@@ -204,11 +205,11 @@ public class ConsoleUI {
     }
 
     private void createApplication() {
-        Long clientId = readLong("ID клиента: ");
+        Long clientId = readValidClientId("ID клиента: ");
         MembershipType type = readEnum(MembershipType.class, "Тип абонемента");
-        BigDecimal price = readBigDecimal("Цена: ");
-        LocalDate start = readDate("Дата начала (yyyy-MM-dd): ");
-        String comment = readString("Комментарий (опционально): ");
+        BigDecimal price = readValidPrice("Цена: ", null);
+        LocalDate start = readValidStartDate("Дата начала (yyyy-MM-dd): ", null);
+        String comment = readValidComment("Комментарий (опционально): ", null);
         MembershipApplication a = appService.create(clientId, type, price, start, comment);
         System.out.println("Создана заявка: " + a);
     }
@@ -219,13 +220,13 @@ public class ConsoleUI {
         MembershipType type = readEnum(MembershipType.class,
                 "Новый тип [" + existing.getType() + "]");
         if (type == null) type = existing.getType();
-        BigDecimal price = readBigDecimal("Новая цена [" + existing.getPrice() + "]: ");
-        if (price == null) price = existing.getPrice();
-        LocalDate start = readDate("Новая дата начала [" + existing.getStartDate() + "]: ");
-        if (start == null) start = existing.getStartDate();
-        String comment = readString("Новый комментарий [" +
-                (existing.getComment() == null ? "" : existing.getComment()) + "]: ");
-        if (comment.isBlank()) comment = existing.getComment();
+        BigDecimal price = readValidPrice(
+                "Новая цена [" + existing.getPrice() + "]: ", existing.getPrice());
+        LocalDate start = readValidStartDate(
+                "Новая дата начала [" + existing.getStartDate() + "]: ", existing.getStartDate());
+        String comment = readValidComment("Новый комментарий [" +
+                (existing.getComment() == null ? "" : existing.getComment()) + "]: ",
+                existing.getComment());
         appService.update(id, type, price, start, comment);
         System.out.println("Заявка обновлена.");
     }
@@ -355,7 +356,6 @@ public class ConsoleUI {
     // ============ Экспорт ============
     private void exportExcel() {
         try {
-            // Файл кладём в текущую рабочую папку (корень проекта fitness-club)
             File target = new File(EXPORT_FILE_NAME);
             ExcelExporter.exportApplications(appService.findAll(), target.getAbsolutePath());
             System.out.println("Экспортировано: " + target.getAbsolutePath());
@@ -372,7 +372,174 @@ public class ConsoleUI {
         printApplications(appService.findAll());
     }
 
-    // ============ Утилиты ввода ============
+    // ==================================================================
+    //            ВАЛИДИРУЮЩИЕ МЕТОДЫ ВВОДА (с немедленной проверкой)
+    // ==================================================================
+
+    /** ФИО: валидируется сразу, при ошибке — повторный ввод. current != null = режим "оставить пусто". */
+    private String readValidFullName(String prompt, String current) {
+        while (true) {
+            String s = readString(prompt);
+            if (s.isBlank()) {
+                if (current != null) return current;
+                System.out.println("Ошибка: ФИО обязательно для заполнения. Попробуйте ещё раз.");
+                continue;
+            }
+            try {
+                Validator.validateFullName(s);
+                return s;
+            } catch (BusinessException e) {
+                System.out.println("Ошибка: " + e.getMessage() + ". Попробуйте ещё раз.");
+            }
+        }
+    }
+
+    /** Email: сразу проверяется формат и уникальность. */
+    private String readValidEmail(String prompt, String current) {
+        while (true) {
+            String s = readString(prompt);
+            if (s.isBlank()) {
+                if (current != null) return current;
+                System.out.println("Ошибка: email обязателен. Попробуйте ещё раз.");
+                continue;
+            }
+            try {
+                Validator.validateEmail(s);
+            } catch (BusinessException e) {
+                System.out.println("Ошибка: " + e.getMessage() + ". Попробуйте ещё раз.");
+                continue;
+            }
+            String normalized = s.trim().toLowerCase();
+            boolean unchanged = current != null && current.equalsIgnoreCase(normalized);
+            if (!unchanged && clientService.emailExists(normalized)) {
+                System.out.println("Ошибка: email " + normalized
+                        + " уже занят другим клиентом. Попробуйте другой.");
+                continue;
+            }
+            return normalized;
+        }
+    }
+
+    /** Телефон: сразу проверяется формат. */
+    private String readValidPhone(String prompt, String current) {
+        while (true) {
+            String s = readString(prompt);
+            if (s.isBlank()) {
+                if (current != null) return current;
+                System.out.println("Ошибка: телефон обязателен. Попробуйте ещё раз.");
+                continue;
+            }
+            try {
+                Validator.validatePhone(s);
+                return s.trim();
+            } catch (BusinessException e) {
+                System.out.println("Ошибка: " + e.getMessage() + ". Попробуйте ещё раз.");
+            }
+        }
+    }
+
+    /** Дата рождения: сразу проверяется формат и возраст. */
+    private LocalDate readValidBirthDate(String prompt, LocalDate current) {
+        while (true) {
+            System.out.print(prompt);
+            String s = scanner.nextLine().trim();
+            if (s.equalsIgnoreCase(CANCEL)) {
+                throw new OperationCancelledException("Операция отменена пользователем.");
+            }
+            if (s.isBlank()) {
+                if (current != null) return current;
+                System.out.println("Ошибка: дата рождения обязательна. Попробуйте ещё раз.");
+                continue;
+            }
+            try {
+                LocalDate d = LocalDate.parse(s);
+                Validator.validateBirthDate(d);
+                return d;
+            } catch (DateTimeParseException e) {
+                System.out.println("Ошибка: формат даты должен быть yyyy-MM-dd. Попробуйте ещё раз.");
+            } catch (BusinessException e) {
+                System.out.println("Ошибка: " + e.getMessage() + ". Попробуйте ещё раз.");
+            }
+        }
+    }
+
+    /** Цена: сразу проверяется положительность и разумный максимум. */
+    private BigDecimal readValidPrice(String prompt, BigDecimal current) {
+        while (true) {
+            System.out.print(prompt);
+            String s = scanner.nextLine().trim();
+            if (s.equalsIgnoreCase(CANCEL)) {
+                throw new OperationCancelledException("Операция отменена пользователем.");
+            }
+            if (s.isBlank()) {
+                if (current != null) return current;
+                System.out.println("Ошибка: цена обязательна. Попробуйте ещё раз.");
+                continue;
+            }
+            try {
+                BigDecimal price = new BigDecimal(s.replace(',', '.'));
+                Validator.validatePrice(price);
+                return price;
+            } catch (NumberFormatException e) {
+                System.out.println("Ошибка: нужно число. Попробуйте ещё раз.");
+            } catch (BusinessException e) {
+                System.out.println("Ошибка: " + e.getMessage() + ". Попробуйте ещё раз.");
+            }
+        }
+    }
+
+    /** Дата начала заявки: сразу проверяется, что не в прошлом и не более года вперёд. */
+    private LocalDate readValidStartDate(String prompt, LocalDate current) {
+        while (true) {
+            System.out.print(prompt);
+            String s = scanner.nextLine().trim();
+            if (s.equalsIgnoreCase(CANCEL)) {
+                throw new OperationCancelledException("Операция отменена пользователем.");
+            }
+            if (s.isBlank()) {
+                if (current != null) return current;
+                System.out.println("Ошибка: дата начала обязательна. Попробуйте ещё раз.");
+                continue;
+            }
+            try {
+                LocalDate d = LocalDate.parse(s);
+                Validator.validateStartDate(d);
+                return d;
+            } catch (DateTimeParseException e) {
+                System.out.println("Ошибка: формат даты должен быть yyyy-MM-dd. Попробуйте ещё раз.");
+            } catch (BusinessException e) {
+                System.out.println("Ошибка: " + e.getMessage() + ". Попробуйте ещё раз.");
+            }
+        }
+    }
+
+    /** Комментарий: необязательный, но с ограничением длины. */
+    private String readValidComment(String prompt, String current) {
+        while (true) {
+            String s = readString(prompt);
+            if (s.isBlank()) return current; // пусто = оставить как было (или null)
+            try {
+                Validator.validateComment(s);
+                return s.trim();
+            } catch (BusinessException e) {
+                System.out.println("Ошибка: " + e.getMessage() + ". Попробуйте ещё раз.");
+            }
+        }
+    }
+
+    /** ID клиента: сразу проверяется, что такой клиент есть в БД. */
+    private Long readValidClientId(String prompt) {
+        while (true) {
+            Long id = readLong(prompt);
+            if (clientService.tryGet(id).isPresent()) {
+                return id;
+            }
+            System.out.println("Ошибка: клиента с ID " + id + " не существует. Попробуйте другой.");
+        }
+    }
+
+    // ============ Базовые утилиты ввода ============
+
     private String readString(String prompt) {
         System.out.print(prompt);
         String s = scanner.nextLine();
@@ -406,36 +573,6 @@ public class ConsoleUI {
             try { return Long.parseLong(s); }
             catch (NumberFormatException e) {
                 System.out.println("Ошибка: ID должен быть целым числом (или 'cancel' для отмены).");
-            }
-        }
-    }
-
-    private BigDecimal readBigDecimal(String prompt) {
-        while (true) {
-            System.out.print(prompt);
-            String s = scanner.nextLine().trim();
-            if (s.equalsIgnoreCase(CANCEL)) {
-                throw new OperationCancelledException("Операция отменена пользователем.");
-            }
-            if (s.isBlank()) return null;
-            try { return new BigDecimal(s.replace(',', '.')); }
-            catch (NumberFormatException e) {
-                System.out.println("Ошибка: нужно число (или 'cancel' для отмены).");
-            }
-        }
-    }
-
-    private LocalDate readDate(String prompt) {
-        while (true) {
-            System.out.print(prompt);
-            String s = scanner.nextLine().trim();
-            if (s.equalsIgnoreCase(CANCEL)) {
-                throw new OperationCancelledException("Операция отменена пользователем.");
-            }
-            if (s.isBlank()) return null;
-            try { return LocalDate.parse(s); }
-            catch (Exception e) {
-                System.out.println("Ошибка: формат даты yyyy-MM-dd (или 'cancel' для отмены).");
             }
         }
     }

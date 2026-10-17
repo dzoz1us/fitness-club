@@ -42,7 +42,7 @@ public class StatisticsService {
         stats.put("Завершённых",             String.valueOf(completed));
         stats.put("Отменённых",              String.valueOf(cancelled));
         stats.put("Отклонённых",             String.valueOf(rejected));
-        stats.put("Сумма одобренных/завершённых, ₽", approvedSum.toPlainString());
+        stats.put("Сумма одобренных/завершённых, руб", approvedSum.toPlainString());
         return stats;
     }
 }

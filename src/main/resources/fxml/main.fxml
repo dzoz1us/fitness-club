@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<TabPane xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="ru.mirea.fitness.fx.MainController"
+         prefHeight="768.0" prefWidth="1024.0">
+
+    <!-- ВКЛАДКА 1: ЗАЯВКИ -->
+    <Tab text="Заявки на абонемент" closable="false">
+        <BorderPane>
+            <top>
+                <ToolBar>
+                    <Button text="Добавить заявку" onAction="#handleAdd"/>
+                    <Button text="Редактировать" onAction="#handleEdit"/>
+                    <Button text="Удалить" onAction="#handleDelete"/>
+                    <Separator/>
+                    <Button text="Обновить" onAction="#handleRefresh"/>
+                    <Separator/>
+                    <Button text="Статистика" onAction="#handleStats"/>
+                    <Button text="Экспорт в Excel" onAction="#handleExport"/>
+                </ToolBar>
+            </top>
+            <center>
+                <VBox spacing="10">
+                    <padding>
+                        <Insets top="10" right="10" bottom="10" left="10"/>
+                    </padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="Поиск по клиенту:"/>
+                        <TextField fx:id="txtSearch" promptText="Введите имя..." onAction="#handleSearch" prefWidth="200"/>
+                        <Button text="Найти" onAction="#handleSearch"/>
+                        <Label text="Статус:"/>
+                        <ComboBox fx:id="comboFilterStatus" prefWidth="150" onAction="#handleFilter"/>
+                        <Label text="Сортировка:"/>
+                        <ComboBox fx:id="comboSort" prefWidth="200" onAction="#handleSort"/>
+                    </HBox>
+                    <TableView fx:id="applicationTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colId" text="ID" prefWidth="50"/>
+                            <TableColumn fx:id="colClient" text="Клиент" prefWidth="200"/>
+                            <TableColumn fx:id="colType" text="Тип" prefWidth="120"/>
+                            <TableColumn fx:id="colStatus" text="Статус" prefWidth="120"/>
+                            <TableColumn fx:id="colPrice" text="Цена, руб." prefWidth="100"/>
+                            <TableColumn fx:id="colStartDate" text="Дата начала" prefWidth="120"/>
+                            <TableColumn fx:id="colComment" text="Комментарий" prefWidth="250"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </center>
+        </BorderPane>
+    </Tab>
+
+    <!-- ВКЛАДКА 2: КЛИЕНТЫ -->
+    <Tab text="Клиенты" closable="false">
+        <fx:include source="clients_tab.fxml"/>
+    </Tab>
+
+</TabPane>

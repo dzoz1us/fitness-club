@@ -5,6 +5,7 @@ import ru.mirea.fitness.exception.EntityNotFoundException;
 import ru.mirea.fitness.model.*;
 import ru.mirea.fitness.repository.ApplicationRepository;
 import ru.mirea.fitness.repository.ClientRepository;
+import ru.mirea.fitness.util.Validator;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -21,14 +22,18 @@ public class ApplicationService {
 
     public MembershipApplication create(Long clientId, MembershipType type,
                                         BigDecimal price, LocalDate startDate, String comment) {
-        if (!clientRepo.findById(clientId).isPresent())
+        if (clientId == null) {
+            throw new BusinessException("ID клиента обязателен");
+        }
+        if (!clientRepo.findById(clientId).isPresent()) {
             throw new BusinessException("Клиент #" + clientId + " не существует");
-        if (type == null)
+        }
+        if (type == null) {
             throw new BusinessException("Тип абонемента обязателен");
-        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0)
-            throw new BusinessException("Цена должна быть больше 0");
-        if (startDate == null || startDate.isBefore(LocalDate.now()))
-            throw new BusinessException("Дата начала не может быть в прошлом");
+        }
+        Validator.validatePrice(price);
+        Validator.validateStartDate(startDate);
+        Validator.validateComment(comment);
 
         MembershipApplication a = new MembershipApplication();
         a.setClientId(clientId);
@@ -36,7 +41,7 @@ public class ApplicationService {
         a.setStatus(ApplicationStatus.NEW);
         a.setPrice(price);
         a.setStartDate(startDate);
-        a.setComment(comment);
+        a.setComment(comment == null ? null : comment.trim());
         return appRepo.save(a);
     }
 
@@ -49,20 +54,26 @@ public class ApplicationService {
             throw new BusinessException("Нельзя редактировать заявку в статусе "
                     + a.getStatus().getTitle());
         }
-        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0)
-            throw new BusinessException("Цена должна быть больше 0");
-        if (startDate == null || startDate.isBefore(LocalDate.now()))
-            throw new BusinessException("Дата начала не может быть в прошлом");
+        if (type == null) {
+            throw new BusinessException("Тип абонемента обязателен");
+        }
+        Validator.validatePrice(price);
+        Validator.validateStartDate(startDate);
+        Validator.validateComment(comment);
+
         a.setType(type);
         a.setPrice(price);
         a.setStartDate(startDate);
-        a.setComment(comment);
+        a.setComment(comment == null ? null : comment.trim());
         appRepo.update(a);
     }
 
     public void changeStatus(Long id, ApplicationStatus next) {
         MembershipApplication a = appRepo.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Заявка #" + id + " не найдена"));
+        if (next == null) {
+            throw new BusinessException("Новый статус обязателен");
+        }
         if (!a.getStatus().canTransitionTo(next)) {
             throw new BusinessException("Недопустимый переход "
                     + a.getStatus().getTitle() + " -> " + next.getTitle());
@@ -71,8 +82,9 @@ public class ApplicationService {
     }
 
     public void delete(Long id) {
-        if (!appRepo.findById(id).isPresent())
+        if (!appRepo.findById(id).isPresent()) {
             throw new EntityNotFoundException("Заявка #" + id + " не найдена");
+        }
         appRepo.deleteById(id);
     }
 

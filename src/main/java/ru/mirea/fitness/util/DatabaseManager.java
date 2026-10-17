@@ -1,23 +1,30 @@
 package ru.mirea.fitness.util;
 
+import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.Properties;
 
 public final class DatabaseManager {
-    private static final String URL =
-            System.getenv().getOrDefault("DB_URL",
-                    "jdbc:postgresql://localhost:5432/fitness_club");
-    private static final String USER =
-            System.getenv().getOrDefault("DB_USER", "postgres");
-    private static final String PASSWORD =
-            System.getenv().getOrDefault("DB_PASSWORD", "m63bhqhn6");
+    private static final String URL;
+    private static final String USER;
+    private static final String PASSWORD;
 
     static {
-        try {
+        Properties props = new Properties();
+        try (InputStream input = DatabaseManager.class.getClassLoader()
+                .getResourceAsStream("database.properties")) {
+            if (input == null) {
+                throw new RuntimeException("Не найден файл database.properties");
+            }
+            props.load(input);
+            URL = props.getProperty("db.url");
+            USER = props.getProperty("db.user");
+            PASSWORD = props.getProperty("db.password");
             Class.forName("org.postgresql.Driver");
-        } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("PostgreSQL JDBC драйвер не найден", e);
+        } catch (Exception e) {
+            throw new IllegalStateException("Ошибка загрузки настроек БД", e);
         }
     }
 

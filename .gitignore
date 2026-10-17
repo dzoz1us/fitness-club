@@ -1,0 +1,7 @@
+target/
+*.class
+*.xlsx
+*.csv
+.idea/
+*.iml
+.vscode/
