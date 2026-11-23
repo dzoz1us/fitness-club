@@ -1,7 +1,16 @@
 target/
+backend/target/
+
 *.class
 *.xlsx
 *.csv
+
 .idea/
 *.iml
 .vscode/
+
+.env
+.env.*
+!.env.example
+application-local.properties
+application-secret.properties

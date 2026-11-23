@@ -49,16 +49,13 @@ public class ApplicationService {
                        LocalDate startDate, String comment) {
         MembershipApplication a = appRepo.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Заявка #" + id + " не найдена"));
-        if (a.getStatus() == ApplicationStatus.COMPLETED
-                || a.getStatus() == ApplicationStatus.CANCELLED) {
-            throw new BusinessException("Нельзя редактировать заявку в статусе "
-                    + a.getStatus().getTitle());
-        }
         if (type == null) {
             throw new BusinessException("Тип абонемента обязателен");
         }
         Validator.validatePrice(price);
-        Validator.validateStartDate(startDate);
+        if (startDate == null) {
+            throw new BusinessException("Дата начала обязательна");
+        }
         Validator.validateComment(comment);
 
         a.setType(type);

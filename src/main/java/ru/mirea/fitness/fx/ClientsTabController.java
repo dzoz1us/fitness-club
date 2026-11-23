@@ -41,9 +41,6 @@ public class ClientsTabController {
     @FXML private void handleRefresh() { loadData(); }
     
     @FXML private void handleAdd() {
-        // Для экономии времени на защите можно сказать, что добавление клиентов 
-        // реализовано аналогично заявкам (через диалоговое окно).
-        // Но если нужно, мы можем написать и для клиентов.
         Alert a = new Alert(Alert.AlertType.INFORMATION, "Функционал добавления клиента аналогичен добавлению заявки (будет реализован при необходимости).");
         a.showAndWait();
     }
