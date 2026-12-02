@@ -2,6 +2,36 @@
 
 REST API для управления фитнес-клубом. Проект разработан на Java с использованием Spring Boot и PostgreSQL.
 
+## Веб-кабинет сотрудников
+
+Исходники React, TypeScript и Vite находятся в `frontend/`. Для запуска нужны Java 21, Maven, PostgreSQL и Node.js 22.12 или новее.
+
+1. Создайте пустую базу `fitness_club` и укажите параметры подключения через `POSTGRES_USER` и `POSTGRES_PASSWORD`. При необходимости задайте `POSTGRES_HOST`, `POSTGRES_PORT` и `POSTGRES_DB`. Flyway создаст таблицы при первом запуске.
+2. Установите `JWT_SECRET_BASE64` в значение случайного ключа длиной от 32 байт в Base64. Чтобы создать первого администратора в пустой базе, установите `BOOTSTRAP_ADMIN_PASSWORD`. Логин по умолчанию — `admin`. Его можно задать через `BOOTSTRAP_ADMIN_USERNAME`. Для уже заведённых учётных записей используйте их текущие данные.
+3. Запустите REST API из корня репозитория.
+
+   ```sh
+   mvn -f backend/pom.xml spring-boot:run
+   ```
+
+4. Запустите веб-кабинет в другом терминале.
+
+   ```sh
+   cd frontend
+   npm ci
+   npm run dev
+   ```
+
+Откройте [веб-кабинет](http://localhost:5173) или [Swagger UI](http://localhost:8080/swagger-ui.html). Vite передаёт запросы `/api` в Spring Boot на порту 8080. Для другого адреса API задайте `FITNESS_API_TARGET` при запуске Vite. При `npm run build` готовый сайт появится в `frontend/dist/`. Для публикации направьте `/api/*` в Spring Boot на том же домене, сохраняя исходный заголовок `Host`. Если HTTPS завершается на прокси, добавьте внешний адрес сайта в `CORS_ALLOWED_ORIGINS`. Для маршрутов сайта настройте возврат `index.html`.
+
+Если Tomcat в Windows завершает запуск с ошибкой `Unable to establish loopback connection`, задайте путь для временных сокетов без кириллицы и повторите запуск API.
+
+```powershell
+$env:JDK_JAVA_OPTIONS = '-Djdk.net.unixdomain.tmpdir=C:/Users/Public/Documents'
+```
+
+Таблицы, формы, архивы и аналитика используют REST API. Управление учётными записями и журнал аудита доступны роли `ADMIN`.
+
 ## Содержание
 
 - [Возможности](#возможности)

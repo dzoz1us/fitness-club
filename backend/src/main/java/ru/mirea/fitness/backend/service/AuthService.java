@@ -43,7 +43,7 @@ public class AuthService {
             RefreshSessionRepository refreshRepository,
             JwtService jwtService,
             AppUserDetailsService userDetailsService,
-            @Value("${app.jwt.refresh-token-days:30}")
+            @Value("${app.jwt.refresh-token-days:${app.jwt.refresh-days:14}}")
             long refreshTokenDays
     ) {
         this.authenticationManager = authenticationManager;

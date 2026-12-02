@@ -3,10 +3,14 @@ spring:
     name: fitness-club-backend
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/fitness_club
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:fitness_club}
     username: ${POSTGRES_USER:postgres}
     password: ${POSTGRES_PASSWORD}
     driver-class-name: org.postgresql.Driver
+
+  mvc:
+    problemdetails:
+      enabled: true
 
   jpa:
     open-in-view: false
@@ -30,7 +34,7 @@ spring:
       max-request-size: 10MB
 
 server:
-  port: 8080
+  port: ${APP_PORT:8080}
   error:
     include-message: never
     include-stacktrace: never
@@ -61,7 +65,7 @@ app:
 
   bootstrap:
     email: ${BOOTSTRAP_ADMIN_EMAIL:admin@fitness-club.local}
-    name: ${BOOTSTRAP_ADMIN_NAME:Администратор фитнес-клуба}
+    username: ${BOOTSTRAP_ADMIN_USERNAME:admin}
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
 
   cors:

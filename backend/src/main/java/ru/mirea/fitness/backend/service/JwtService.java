@@ -20,8 +20,8 @@ public class JwtService {
     private final long accessTokenMinutes;
 
     public JwtService(
-            @Value("${app.jwt.secret}") String secret,
-            @Value("${app.jwt.access-token-minutes:15}")
+            @Value("${app.jwt.secret:${app.jwt.secret-base64}}") String secret,
+            @Value("${app.jwt.access-token-minutes:${app.jwt.access-minutes:15}}")
             long accessTokenMinutes
     ) {
         byte[] keyBytes = Decoders.BASE64.decode(secret);
