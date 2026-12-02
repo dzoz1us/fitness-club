@@ -14,6 +14,12 @@ REST API для управления фитнес-клубом. Проект р�
    mvn -f backend/pom.xml spring-boot:run
    ```
 
+   Для локального запуска с пустой базой можно включить профиль `local-demo`. Он создаёт администратора с логином и паролем `admin` и привязывает API к `127.0.0.1`. Если уже задана переменная `BOOTSTRAP_ADMIN_PASSWORD`, будет использовано её значение.
+
+   ```sh
+   mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=local-demo
+   ```
+
 4. Запустите веб-кабинет в другом терминале.
 
    ```sh
