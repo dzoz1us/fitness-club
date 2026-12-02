@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Activity, ArrowRight, ClipboardList, LayoutDashboard, LogOut, Shield, UserRoundCog, Users } from 'lucide-react'
+import { Activity, ClipboardList, LayoutDashboard, LogOut, Shield, UserRoundCog, Users } from 'lucide-react'
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError, getSession, login, logout } from './api'
 import type { User } from './types'
@@ -53,16 +53,14 @@ function Login({ user }: { user: User | null }) {
   }
 
   return <main className="login">
-    <section className="login-side"><Brand /><div className="login-title">Рабочий<br />кабинет клуба<span>.</span></div></section>
-    <section className="login-main">
-      <form className="login-form form-stack" onSubmit={submit}>
-        <h1>Вход в систему</h1>
-        {error ? <ErrorNotice error={error} /> : null}
-        <Field title="Логин"><input name="username" autoComplete="username" autoFocus required /></Field>
-        <Field title="Пароль"><input name="password" type="password" autoComplete="current-password" required /></Field>
-        <button className="button primary login-button" disabled={busy}>{busy ? 'Вход…' : 'Войти'}<ArrowRight size={18} /></button>
-      </form>
-    </section>
+    <form className="panel login-form form-stack" onSubmit={submit}>
+      <Brand />
+      <h1>Вход в систему</h1>
+      {error ? <ErrorNotice error={error} /> : null}
+      <Field title="Логин"><input name="username" autoComplete="username" autoFocus required /></Field>
+      <Field title="Пароль"><input name="password" type="password" autoComplete="current-password" required /></Field>
+      <button className="button primary login-button" disabled={busy}>{busy ? 'Вход…' : 'Войти'}</button>
+    </form>
   </main>
 }
 

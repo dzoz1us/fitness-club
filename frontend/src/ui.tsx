@@ -51,16 +51,14 @@ export function QueryState<T>({ query, children }: {
   return children(query.data)
 }
 
-export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: string }) {
-  return <span className={'badge ' + tone}>{children}</span>
+export function Badge({ children, highlighted = false }: { children: ReactNode; highlighted?: boolean }) {
+  return <span className={highlighted ? 'badge highlighted' : 'badge'}>{children}</span>
 }
 
+const currentStatuses = new Set(['ACTIVE', 'APPROVED', 'NEW', 'COMPLETED'])
+
 export function Status({ value, variants }: { value: string; variants: Record<string, string> }) {
-  const tones: Record<string, string> = {
-    ACTIVE: 'green', APPROVED: 'green', NEW: 'blue', COMPLETED: 'blue',
-    REJECTED: 'red', SUSPENDED: 'amber', CANCELLED: 'neutral',
-  }
-  return <Badge tone={Object.hasOwn(tones, value) ? tones[value] : 'neutral'}>{label(variants, value)}</Badge>
+  return <Badge highlighted={currentStatuses.has(value)}>{label(variants, value)}</Badge>
 }
 
 export function Table({ headings, children, empty }: {
@@ -175,5 +173,3 @@ export function Info({ items }: { items: [string, ReactNode][] }) {
 export function value(data: FormData, name: string) {
   return String(data.get(name) ?? '').trim()
 }
-
-export const palette = ['#d94934', '#315e91', '#34816e', '#996330', '#6b5b97']

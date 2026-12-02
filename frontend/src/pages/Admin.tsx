@@ -9,7 +9,7 @@ import {
 } from '../ui'
 
 function UserStatus({ enabled }: { enabled: boolean }) {
-  return <Badge tone={enabled ? 'green' : 'neutral'}>{enabled ? 'Включён' : 'Отключён'}</Badge>
+  return <Badge highlighted={enabled}>{enabled ? 'Включён' : 'Отключён'}</Badge>
 }
 
 export function UsersPage() {
@@ -135,7 +135,7 @@ export function Audit() {
           {page.content.map((entry) => <tr key={entry.id}>
             <td>{formatDate(entry.createdAt, true)}</td><td>{entry.username}</td><td>{label(actionNames, entry.action)}</td>
             <td>{entry.entityType}{entry.entityId ? <small>№ {entry.entityId}</small> : null}</td>
-            <td><Badge tone={entry.success ? 'green' : 'red'}>{entry.success ? 'Успешно' : 'Ошибка'}</Badge></td>
+            <td><Badge highlighted={entry.success}>{entry.success ? 'Успешно' : 'Ошибка'}</Badge></td>
             <td><details className="audit-request"><summary>{entry.requestMethod}</summary>
               <code>{entry.requestPath}</code><small>ID запроса {entry.correlationId || '—'}</small>
             </details></td>

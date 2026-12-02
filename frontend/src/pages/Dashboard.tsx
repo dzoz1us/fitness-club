@@ -5,24 +5,21 @@ import { useApi } from '../api'
 import type { Application, ApplicationAnalytics, ClientAnalytics, MembershipType, Page } from '../types'
 import {
   PageTitle, QueryState, Status, Table, applicationStatuses, clientStatuses, formatDate,
-  formatNumber, formatPrice, label, palette,
+  formatNumber, formatPrice, label,
 } from '../ui'
 
 function Distribution({ counts, labels }: { counts: Record<string, number>; labels: Record<string, string> }) {
   const entries = Object.entries(counts).filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1])
   const total = entries.reduce((sum, [, count]) => sum + count, 0)
   if (!total) return <p className="muted">Пока нет данных.</p>
-  return <>
-    <div className="distribution" aria-hidden="true">
-      {entries.map(([key, count], index) => <span key={key} style={{ flexGrow: count, background: palette[index % palette.length] }} />)}
-    </div>
-    <ul className="legend">
-      {entries.map(([key, count], index) => <li key={key}>
-        <span className="legend-dot" style={{ background: palette[index % palette.length] }} />
-        <span>{label(labels, key)}</span><strong>{formatNumber(count)}</strong>
-      </li>)}
-    </ul>
-  </>
+  return <ul className="distribution">
+    {entries.map(([key, count]) => <li key={key}>
+      <span>{label(labels, key)}</span><strong>{formatNumber(count)}</strong>
+      <div className="distribution-track" aria-hidden="true">
+        <span style={{ width: (100 * count / total) + '%' }} />
+      </div>
+    </li>)}
+  </ul>
 }
 
 function Metric({ title, children, note }: { title: string; children: ReactNode; note?: string }) {
