@@ -1,0 +1,6 @@
+server:
+  address: 127.0.0.1
+
+app:
+  bootstrap:
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:admin}

@@ -39,6 +39,13 @@ public class AppUserService {
         return toResponse(getUser(id));
     }
 
+    @Transactional(readOnly = true)
+    public AppUserResponse findByUsername(String username) {
+        return repository.findByUsernameIgnoreCase(username)
+                .map(this::toResponse)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    }
+
     @Transactional
     public AppUserResponse create(AppUserCreateRequest request) {
         if (repository.existsByUsernameIgnoreCase(request.username())) {
