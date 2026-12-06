@@ -1,60 +1,56 @@
 package ru.mirea.fitness.android.net;
 
 import ru.mirea.fitness.android.model.ApiModels;
-import ru.mirea.fitness.android.model.PageResponse;
+import ru.mirea.fitness.android.model.ApiModels.*;
 
 import java.util.List;
 import java.util.Map;
 
 import okhttp3.MultipartBody;
-import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
 
 import retrofit2.Call;
-import retrofit2.http.*;
+import retrofit2.http.Body;
+import retrofit2.http.DELETE;
+import retrofit2.http.GET;
+import retrofit2.http.Multipart;
+import retrofit2.http.PATCH;
+import retrofit2.http.POST;
+import retrofit2.http.PUT;
+import retrofit2.http.Part;
+import retrofit2.http.Path;
+import retrofit2.http.QueryMap;
 
 public interface FitnessClubApi {
 
-    // ================= AUTH =================
+    // AUTH
 
     @POST("auth/login")
-    Call<AuthResponse> login(
-            @Body LoginRequest request
-    );
+    Call<AuthResponse> login(@Body LoginRequest request);
 
     @POST("auth/refresh")
-    Call<AuthResponse> refresh(
-            @Body Map<String, String> request
-    );
+    Call<AuthResponse> refresh(@Body Map<String, String> request);
 
     @POST("auth/logout")
-    Call<Map<String, String>> logout(
-            @Body Map<String, String> request
-    );
+    Call<Map<String, String>> logout(@Body Map<String, String> request);
 
     @GET("auth/me")
     Call<User> getCurrentUser();
 
 
-    // ================= CLIENTS =================
+    // CLIENTS
 
     @GET("clients")
-    Call<PageResponse<Client>> getClients(
-            @QueryMap Map<String, String> params
-    );
+    Call<Page<Client>> getClients(@QueryMap Map<String, String> params);
 
     @GET("clients/archived")
     Call<List<Client>> getArchivedClients();
 
     @GET("clients/{id}")
-    Call<Client> getClient(
-            @Path("id") long id
-    );
+    Call<Client> getClient(@Path("id") long id);
 
     @POST("clients")
-    Call<Client> createClient(
-            @Body ClientRequest request
-    );
+    Call<Client> createClient(@Body ClientRequest request);
 
     @PUT("clients/{id}")
     Call<Client> updateClient(
@@ -63,27 +59,19 @@ public interface FitnessClubApi {
     );
 
     @DELETE("clients/{id}")
-    Call<Void> archiveClient(
-            @Path("id") long id
-    );
+    Call<Void> archiveClient(@Path("id") long id);
 
     @PATCH("clients/{id}/restore")
-    Call<Client> restoreClient(
-            @Path("id") long id
-    );
+    Call<Client> restoreClient(@Path("id") long id);
 
     @DELETE("clients/{id}/permanent")
-    Call<Void> deleteClientPermanently(
-            @Path("id") long id
-    );
+    Call<Void> permanentlyDeleteClient(@Path("id") long id);
 
 
-    // ================= CLIENT NOTES =================
+    // CLIENT NOTES
 
     @GET("clients/{id}/notes")
-    Call<List<ClientNote>> getNotes(
-            @Path("id") long clientId
-    );
+    Call<List<ClientNote>> getNotes(@Path("id") long clientId);
 
     @POST("clients/{id}/notes")
     Call<ClientNote> createNote(
@@ -105,17 +93,15 @@ public interface FitnessClubApi {
     );
 
 
-    // ================= CLIENT TAGS =================
+    // CLIENT TAGS
 
     @GET("clients/{id}/tags")
-    Call<List<ClientTag>> getTags(
-            @Path("id") long clientId
-    );
+    Call<List<ClientTag>> getTags(@Path("id") long clientId);
 
     @POST("clients/{id}/tags")
     Call<ClientTag> addTag(
             @Path("id") long clientId,
-            @Body ApiModels.ClientNoteRequest request
+            @Body ClientTagRequest request
     );
 
     @DELETE("clients/{id}/tags/{tagId}")
@@ -125,35 +111,29 @@ public interface FitnessClubApi {
     );
 
 
-    // ================= BULK =================
+    // BULK CLIENT OPERATIONS
 
     @POST("clients/bulk/archive")
-    Call<Map<String, Object>> bulkArchive(
-            @Body ApiModels.ClientNoteRequest request
-    );
+    Call<BulkClientResponse> bulkArchive(@Body BulkClientRequest request);
 
     @POST("clients/bulk/restore")
-    Call<Map<String, Object>> bulkRestore(
-            @Body ApiModels.ClientNoteRequest request
-    );
+    Call<BulkClientResponse> bulkRestore(@Body BulkClientRequest request);
 
 
-    // ================= CSV =================
+    // CSV
 
     @Multipart
     @POST("clients/csv/import")
-    Call<CsvImportResponse> importClients(
-            @Part MultipartBody.Part file
-    );
+    Call<CsvImportResponse> importClients(@Part MultipartBody.Part file);
 
     @GET("clients/csv/export")
     Call<ResponseBody> exportClients();
 
 
-    // ================= APPLICATIONS =================
+    // MEMBERSHIP APPLICATIONS
 
     @GET("membership-applications")
-    Call<PageResponse<MembershipApplication>> getApplications(
+    Call<Page<MembershipApplication>> getApplications(
             @QueryMap Map<String, String> params
     );
 
@@ -161,9 +141,7 @@ public interface FitnessClubApi {
     Call<List<MembershipApplication>> getArchivedApplications();
 
     @GET("membership-applications/{id}")
-    Call<MembershipApplication> getApplication(
-            @Path("id") long id
-    );
+    Call<MembershipApplication> getApplication(@Path("id") long id);
 
     @POST("membership-applications")
     Call<MembershipApplication> createApplication(
@@ -177,28 +155,22 @@ public interface FitnessClubApi {
     );
 
     @DELETE("membership-applications/{id}")
-    Call<Void> archiveApplication(
-            @Path("id") long id
-    );
+    Call<Void> archiveApplication(@Path("id") long id);
 
     @PATCH("membership-applications/{id}/restore")
-    Call<Void> restoreApplication(
-            @Path("id") long id
-    );
+    Call<Void> restoreApplication(@Path("id") long id);
 
     @DELETE("membership-applications/{id}/permanent")
-    Call<Void> permanentlyDeleteClient(
-            @Path("id") long id
-    );
+    Call<Void> permanentlyDeleteApplication(@Path("id") long id);
 
 
-    // ================= MEMBERSHIP TYPES =================
+    // MEMBERSHIP TYPES
 
     @GET("membership-types")
     Call<List<MembershipType>> getMembershipTypes();
 
 
-    // ================= ANALYTICS =================
+    // ANALYTICS
 
     @GET("analytics/clients")
     Call<ClientAnalytics> getClientAnalytics();
@@ -207,20 +179,16 @@ public interface FitnessClubApi {
     Call<ApplicationAnalytics> getApplicationAnalytics();
 
 
-    // ================= USERS =================
+    // USERS
 
     @GET("users")
     Call<List<User>> getUsers();
 
     @GET("users/{id}")
-    Call<User> getUser(
-            @Path("id") long id
-    );
+    Call<User> getUser(@Path("id") long id);
 
     @POST("users")
-    Call<User> createUser(
-            @Body UserCreateRequest request
-    );
+    Call<User> createUser(@Body UserCreateRequest request);
 
     @PUT("users/{id}")
     Call<User> updateUser(
@@ -229,16 +197,16 @@ public interface FitnessClubApi {
     );
 
     @PATCH("users/{id}/enabled")
-    Call<ApiModels.User> setUserEnabled(
+    Call<User> setUserEnabled(
             @Path("id") Long id,
-            @Body ApiModels.UserEnabledRequest request
+            @Body UserEnabledRequest request
     );
 
 
-    // ================= AUDIT =================
+    // AUDIT
 
     @GET("audit-logs")
-    Call<PageResponse<AuditLog>> getAuditLogs(
+    Call<Page<AuditLog>> getAuditLogs(
             @QueryMap Map<String, String> params
     );
 }

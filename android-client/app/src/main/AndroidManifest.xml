@@ -7,27 +7,61 @@
         android:allowBackup="false"
         android:label="Fitness Club"
         android:supportsRtl="true"
-        android:theme="@style/Theme.FitnessClub"
+        android:theme="@style/Theme.FitnessClubAndroid"
         android:usesCleartextTraffic="false">
 
-        <activity
-            android:name=".ui.MembershipTypesActivity"
-            android:exported="false" />
-        
-        <activity
-            android:name=".ui.MainActivity"
-            android:exported="false" />
-
+        <!-- Авторизация -->
         <activity
             android:name=".ui.LoginActivity"
             android:exported="true">
-
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
         </activity>
+
+        <!-- Главный экран -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="false" />
+
+        <!-- Клиенты -->
+        <activity
+            android:name=".ui.ClientsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.ClientDetailActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.ClientFormActivity"
+            android:exported="false" />
+
+        <!-- Аналитика -->
+        <activity
+            android:name=".ui.AnalyticsActivity"
+            android:exported="false" />
+
+        <!-- Заявки -->
+        <activity
+            android:name=".ui.ApplicationsActivity"
+            android:exported="false" />
+
+        <!-- Виды абонементов -->
+        <activity
+            android:name=".ui.MembershipTypesActivity"
+            android:exported="false" />
+
+        <!-- Пользователи -->
+        <activity
+            android:name=".ui.UsersActivity"
+            android:exported="false" />
+
+        <!-- Журнал аудита -->
+        <activity
+            android:name=".ui.AuditActivity"
+            android:exported="false" />
 
     </application>
 

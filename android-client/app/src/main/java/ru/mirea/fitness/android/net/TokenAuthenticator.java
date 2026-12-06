@@ -7,14 +7,14 @@ import java.util.HashMap;
 import java.util.Map;
 
 import okhttp3.Authenticator;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.Route;
-import okhttp3.MediaType;
-import okhttp3.RequestBody;
-import okhttp3.OkHttpClient;
 
-import ru.mirea.fitness.android.model.AuthResponse;
+import ru.mirea.fitness.android.model.ApiModels;
 import ru.mirea.fitness.android.security.SessionManager;
 
 public class TokenAuthenticator implements Authenticator {
@@ -66,10 +66,7 @@ public class TokenAuthenticator implements Authenticator {
 
             String json = gson.toJson(data);
 
-            RequestBody body = RequestBody.create(
-                    json,
-                    JSON
-            );
+            RequestBody body = RequestBody.create(json, JSON);
 
             Request refreshRequest = new Request.Builder()
                     .url(
@@ -82,20 +79,26 @@ public class TokenAuthenticator implements Authenticator {
                     .post(body)
                     .build();
 
-            try (okhttp3.Response refreshResponse =
+            try (Response refreshResponse =
                          refreshClient.newCall(refreshRequest).execute()) {
 
                 if (!refreshResponse.isSuccessful()
                         || refreshResponse.body() == null) {
-
                     sessionManager.clearSession();
                     return null;
                 }
 
-                AuthResponse authResponse = gson.fromJson(
+                ApiModels.AuthResponse authResponse = gson.fromJson(
                         refreshResponse.body().string(),
-                        AuthResponse.class
+                        ApiModels.AuthResponse.class
                 );
+
+                if (authResponse == null
+                        || authResponse.accessToken == null
+                        || authResponse.refreshToken == null) {
+                    sessionManager.clearSession();
+                    return null;
+                }
 
                 sessionManager.saveSession(authResponse);
 
@@ -103,7 +106,7 @@ public class TokenAuthenticator implements Authenticator {
                         .newBuilder()
                         .header(
                                 "Authorization",
-                                "Bearer " + authResponse.getAccessToken()
+                                "Bearer " + authResponse.accessToken
                         )
                         .build();
             }
@@ -121,7 +124,6 @@ public class TokenAuthenticator implements Authenticator {
     }
 
     private int responseCount(Response response) {
-
         int count = 1;
 
         while ((response = response.priorResponse()) != null) {

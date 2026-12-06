@@ -3,14 +3,16 @@ package ru.mirea.fitness.android.ui;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.util.Collections;
 import java.util.Map;
 
 import retrofit2.Call;
@@ -37,24 +39,20 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         api = ApiClient.getApi(this);
-
         sessionManager = SessionManager.getInstance(this);
 
         createInterface();
-
         loadCurrentUser();
     }
 
     private void createInterface() {
 
         root = new LinearLayout(this);
-
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(32, 32, 32, 32);
         root.setBackgroundColor(0xFFF5F6FA);
 
         TextView title = new TextView(this);
-
         title.setText("FITNESS CLUB");
         title.setTextSize(28);
         title.setTextColor(0xFF172554);
@@ -62,16 +60,27 @@ public class MainActivity extends AppCompatActivity {
         title.setPadding(0, 20, 0, 20);
 
         userInfo = new TextView(this);
-
         userInfo.setText("Загрузка пользователя...");
         userInfo.setTextSize(16);
-        userInfo.setPadding(0, 15, 0, 25);
+        userInfo.setTextColor(0xFF334155);
+        userInfo.setPadding(0, 15, 0, 20);
 
         root.addView(title);
         root.addView(userInfo);
 
-        addMenuButton("Аналитика", AnalyticsActivity.class);
+        // Кнопка выхода всегда доступна на главном экране.
+        Button logoutButton = new Button(this);
+        logoutButton.setText("Выйти из аккаунта");
+        logoutButton.setTextColor(0xFFFFFFFF);
+        logoutButton.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(0xFFDC2626)
+        );
 
+        root.addView(logoutButton);
+
+        logoutButton.setOnClickListener(v -> confirmLogout());
+
+        addMenuButton("Аналитика", AnalyticsActivity.class);
         addMenuButton("Клиенты", ClientsActivity.class);
 
         addMenuButton(
@@ -84,25 +93,21 @@ public class MainActivity extends AppCompatActivity {
                 MembershipTypesActivity.class
         );
 
-        setContentView(root);
+        ScrollView scrollView = new ScrollView(this);
+        scrollView.addView(root);
+
+        setContentView(scrollView);
     }
 
-    private void addMenuButton(
-            String title,
-            Class<?> activity
-    ) {
+    private void addMenuButton(String title, Class<?> activity) {
 
         Button button = new Button(this);
-
         button.setText(title);
 
         root.addView(button);
 
         button.setOnClickListener(v -> {
-
-            startActivity(
-                    new Intent(this, activity)
-            );
+            startActivity(new Intent(this, activity));
         });
     }
 
@@ -112,20 +117,13 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        addMenuButton(
-                "Пользователи",
-                UsersActivity.class
-        );
-
-        addMenuButton(
-                "Журнал аудита",
-                AuditActivity.class
-        );
+        addMenuButton("Пользователи", UsersActivity.class);
+        addMenuButton("Журнал аудита", AuditActivity.class);
     }
 
     private void loadCurrentUser() {
 
-        api.getCurrentUser().enqueue(new Callback<User>() {
+        api.getCurrentUser().enqueue(new Callback<ApiModels.User>() {
 
             @Override
             public void onResponse(
@@ -133,20 +131,22 @@ public class MainActivity extends AppCompatActivity {
                     Response<ApiModels.User> response
             ) {
 
-                if (!response.isSuccessful()
-                        || response.body() == null) {
-
-                    logout();
+                if (!response.isSuccessful() || response.body() == null) {
+                    Toast.makeText(
+                            MainActivity.this,
+                            "Не удалось загрузить данные пользователя",
+                            Toast.LENGTH_LONG
+                    ).show();
                     return;
                 }
 
                 ApiModels.User user = response.body();
 
-                currentRole = user.getRole();
+                currentRole = user.role;
 
                 userInfo.setText(
-                        "Пользователь: " + user.getUsername()
-                                + "\nEmail: " + user.getEmail()
+                        "Пользователь: " + user.username
+                                + "\nEmail: " + user.email
                                 + "\nРоль: " + currentRole
                 );
 
@@ -168,40 +168,49 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void confirmLogout() {
+
+        new AlertDialog.Builder(this)
+                .setTitle("Выход из аккаунта")
+                .setMessage(
+                        "Вы действительно хотите выйти и перейти "
+                                + "к экрану авторизации?"
+                )
+                .setNegativeButton("Отмена", (dialog, which) -> dialog.dismiss())
+                .setPositiveButton("Выйти", (dialog, which) -> logout())
+                .show();
+    }
+
     private void logout() {
 
         String refreshToken = sessionManager.getRefreshToken();
 
-        if (refreshToken != null) {
-
-            api.logout(
-                    java.util.Collections.singletonMap(
-                            "refreshToken",
-                            refreshToken
-                    )
-            ).enqueue(new Callback<Map<String, String>>() {
-
-                @Override
-                public void onResponse(
-                        Call<Map<String, String>> call,
-                        Response<Map<String, String>> response
-                ) {
-                    finishLogout();
-                }
-
-                @Override
-                public void onFailure(
-                        Call<Map<String, String>> call,
-                        Throwable throwable
-                ) {
-                    finishLogout();
-                }
-            });
-
-        } else {
-
+        if (refreshToken == null || refreshToken.isEmpty()) {
             finishLogout();
+            return;
         }
+
+        api.logout(
+                Collections.singletonMap("refreshToken", refreshToken)
+        ).enqueue(new Callback<Map<String, String>>() {
+
+            @Override
+            public void onResponse(
+                    Call<Map<String, String>> call,
+                    Response<Map<String, String>> response
+            ) {
+                finishLogout();
+            }
+
+            @Override
+            public void onFailure(
+                    Call<Map<String, String>> call,
+                    Throwable throwable
+            ) {
+                // Даже если сервер недоступен, локально завершаем сессию.
+                finishLogout();
+            }
+        });
     }
 
     private void finishLogout() {
@@ -209,7 +218,7 @@ public class MainActivity extends AppCompatActivity {
         sessionManager.clearSession();
 
         Intent intent = new Intent(
-                this,
+                MainActivity.this,
                 LoginActivity.class
         );
 
@@ -219,19 +228,6 @@ public class MainActivity extends AppCompatActivity {
         );
 
         startActivity(intent);
-    }
-
-    @Override
-    public boolean onCreateOptionsMenu(
-            android.view.Menu menu
-    ) {
-
-        menu.add("Выйти").setOnMenuItemClickListener(item -> {
-
-            logout();
-            return true;
-        });
-
-        return true;
+        finish();
     }
 }

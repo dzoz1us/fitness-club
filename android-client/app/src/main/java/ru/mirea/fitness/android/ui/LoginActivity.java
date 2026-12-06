@@ -39,26 +39,21 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         api = ApiClient.getApi(this);
-
         sessionManager = SessionManager.getInstance(this);
 
         createInterface();
-
         restoreSession();
     }
 
     private void createInterface() {
-
         LinearLayout root = new LinearLayout(this);
 
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
         root.setPadding(48, 48, 48, 48);
-
         root.setBackgroundColor(0xFFF5F6FA);
 
         TextView title = new TextView(this);
-
         title.setText("FITNESS CLUB");
         title.setTextSize(30);
         title.setTextColor(0xFF172554);
@@ -66,7 +61,6 @@ public class LoginActivity extends AppCompatActivity {
         title.setPadding(0, 0, 0, 20);
 
         TextView subtitle = new TextView(this);
-
         subtitle.setText("Вход в систему управления фитнес-клубом");
         subtitle.setTextSize(15);
         subtitle.setGravity(Gravity.CENTER);
@@ -97,10 +91,8 @@ public class LoginActivity extends AppCompatActivity {
 
         root.addView(title);
         root.addView(subtitle);
-
         root.addView(usernameInput);
         root.addView(passwordInput);
-
         root.addView(loginButton);
         root.addView(progressBar);
         root.addView(errorText);
@@ -111,7 +103,6 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void restoreSession() {
-
         if (!sessionManager.hasRefreshToken()) {
             return;
         }
@@ -130,18 +121,14 @@ public class LoginActivity extends AppCompatActivity {
                     Call<ApiModels.AuthResponse> call,
                     Response<ApiModels.AuthResponse> response
             ) {
-
                 if (response.isSuccessful()
                         && response.body() != null) {
 
                     sessionManager.saveSession(response.body());
-
                     openMainScreen();
 
                 } else {
-
                     sessionManager.clearSession();
-
                     setLoading(false);
                 }
             }
@@ -151,7 +138,6 @@ public class LoginActivity extends AppCompatActivity {
                     Call<ApiModels.AuthResponse> call,
                     Throwable throwable
             ) {
-
                 setLoading(false);
 
                 errorText.setText(
@@ -163,7 +149,6 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void login() {
-
         String username = usernameInput.getText()
                 .toString()
                 .trim();
@@ -172,25 +157,20 @@ public class LoginActivity extends AppCompatActivity {
                 .toString();
 
         if (TextUtils.isEmpty(username)) {
-
             usernameInput.setError("Введите логин");
             return;
         }
 
         if (TextUtils.isEmpty(password)) {
-
             passwordInput.setError("Введите пароль");
             return;
         }
 
         errorText.setText("");
-
         setLoading(true);
 
-        LoginRequest request = new LoginRequest(
-                username,
-                password
-        );
+        ApiModels.LoginRequest request =
+                new ApiModels.LoginRequest(username, password);
 
         api.login(request).enqueue(new Callback<ApiModels.AuthResponse>() {
 
@@ -199,18 +179,15 @@ public class LoginActivity extends AppCompatActivity {
                     Call<ApiModels.AuthResponse> call,
                     Response<ApiModels.AuthResponse> response
             ) {
-
                 setLoading(false);
 
                 if (response.isSuccessful()
                         && response.body() != null) {
 
                     sessionManager.saveSession(response.body());
-
                     openMainScreen();
 
                 } else {
-
                     errorText.setText(
                             "Неверный логин или пароль. "
                                     + "Проверьте данные и повторите попытку."
@@ -223,7 +200,6 @@ public class LoginActivity extends AppCompatActivity {
                     Call<ApiModels.AuthResponse> call,
                     Throwable throwable
             ) {
-
                 setLoading(false);
 
                 errorText.setText(
@@ -235,7 +211,6 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void setLoading(boolean loading) {
-
         loginButton.setEnabled(!loading);
 
         progressBar.setVisibility(
@@ -244,14 +219,12 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void openMainScreen() {
-
         Intent intent = new Intent(
                 LoginActivity.this,
                 MainActivity.class
         );
 
         startActivity(intent);
-
         finish();
     }
 }
