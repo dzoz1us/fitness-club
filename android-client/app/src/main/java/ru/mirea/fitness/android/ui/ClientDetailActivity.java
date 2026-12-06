@@ -1,5 +1,6 @@
 package ru.mirea.fitness.android.ui;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -25,12 +26,10 @@ public class ClientDetailActivity extends AppCompatActivity {
 
     private long clientId;
 
-    private LinearLayout root;
     private LinearLayout notesContainer;
     private LinearLayout tagsContainer;
 
     private TextView clientInfo;
-
     private ApiModels.Client client;
 
     @Override
@@ -45,107 +44,176 @@ public class ClientDetailActivity extends AppCompatActivity {
         }
 
         createInterface();
-
         loadClient();
         loadNotes();
         loadTags();
     }
 
     private void createInterface() {
-
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(ClientUi.BACKGROUND);
 
-        root = new LinearLayout(this);
+        LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(25, 25, 25, 25);
+        root.setPadding(
+                ClientUi.dp(this, 18),
+                ClientUi.dp(this, 18),
+                ClientUi.dp(this, 18),
+                ClientUi.dp(this, 24)
+        );
 
-        TextView title = new TextView(this);
-        title.setText("Карточка клиента");
-        title.setTextSize(25);
+        root.addView(ClientUi.heading(this, "Карточка клиента"));
 
-        clientInfo = new TextView(this);
-        clientInfo.setTextSize(16);
-        clientInfo.setPadding(0, 20, 0, 20);
+        TextView subtitle = ClientUi.text(
+                this,
+                "Информация и история взаимодействия",
+                13,
+                ClientUi.MUTED
+        );
+        root.addView(subtitle);
+        ClientUi.space(root, this, 16);
 
-        Button editButton = new Button(this);
-        editButton.setText("Редактировать");
+        LinearLayout infoCard = ClientUi.card(this);
+
+        TextView infoTitle = ClientUi.text(
+                this,
+                "Основная информация",
+                17,
+                ClientUi.TEXT
+        );
+        infoTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+
+        clientInfo = ClientUi.text(
+                this,
+                "Загрузка данных...",
+                14,
+                ClientUi.MUTED
+        );
+        clientInfo.setLineSpacing(
+                ClientUi.dp(this, 4),
+                1.0f
+        );
+
+        infoCard.addView(infoTitle);
+        ClientUi.space(infoCard, this, 12);
+        infoCard.addView(clientInfo);
+
+        ClientUi.addCard(root, infoCard, this);
+
+        LinearLayout actionsCard = ClientUi.card(this);
+
+        TextView actionsTitle = ClientUi.text(
+                this,
+                "Действия",
+                17,
+                ClientUi.TEXT
+        );
+        actionsTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        actionsCard.addView(actionsTitle);
+        ClientUi.space(actionsCard, this, 10);
+
+        Button editButton = ClientUi.button(
+                this,
+                "Редактировать клиента",
+                ClientUi.PRIMARY
+        );
 
         editButton.setOnClickListener(v -> {
-
-            android.content.Intent intent =
-                    new android.content.Intent(
-                            this,
-                            ClientFormActivity.class
-                    );
-
+            Intent intent = new Intent(this, ClientFormActivity.class);
             intent.putExtra("client_id", clientId);
-
             startActivity(intent);
         });
 
-        Button archiveButton = new Button(this);
-        archiveButton.setText("Архивировать");
-
-        archiveButton.setOnClickListener(v ->
-                archiveClient()
+        Button archiveButton = ClientUi.button(
+                this,
+                "Архивировать",
+                ClientUi.SURFACE
         );
+        archiveButton.setOnClickListener(v -> archiveClient());
 
-        Button restoreButton = new Button(this);
-        restoreButton.setText("Восстановить");
-
-        restoreButton.setOnClickListener(v ->
-                restoreClient()
+        Button restoreButton = ClientUi.button(
+                this,
+                "Восстановить из архива",
+                ClientUi.SURFACE
         );
+        restoreButton.setOnClickListener(v -> restoreClient());
 
-        Button deleteButton = new Button(this);
-        deleteButton.setText("Окончательно удалить");
-
-        deleteButton.setOnClickListener(v ->
-                confirmPermanentDelete()
+        Button deleteButton = ClientUi.button(
+                this,
+                "Окончательно удалить",
+                ClientUi.DANGER
         );
+        deleteButton.setOnClickListener(v -> confirmPermanentDelete());
 
-        TextView notesTitle = new TextView(this);
-        notesTitle.setText("Заметки");
-        notesTitle.setTextSize(20);
+        ClientUi.addButton(actionsCard, editButton, this);
+        ClientUi.addButton(actionsCard, archiveButton, this);
+        ClientUi.addButton(actionsCard, restoreButton, this);
+        ClientUi.addButton(actionsCard, deleteButton, this);
 
-        Button addNoteButton = new Button(this);
-        addNoteButton.setText("Добавить заметку");
+        ClientUi.addCard(root, actionsCard, this);
+
+        LinearLayout notesCard = ClientUi.card(this);
+
+        TextView notesTitle = ClientUi.text(
+                this,
+                "Заметки",
+                17,
+                ClientUi.TEXT
+        );
+        notesTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+
+        Button addNoteButton = ClientUi.button(
+                this,
+                "+ Добавить заметку",
+                ClientUi.PRIMARY
+        );
         addNoteButton.setOnClickListener(v -> showNoteDialog());
 
         notesContainer = new LinearLayout(this);
         notesContainer.setOrientation(LinearLayout.VERTICAL);
 
-        TextView tagsTitle = new TextView(this);
-        tagsTitle.setText("Теги");
-        tagsTitle.setTextSize(20);
+        notesCard.addView(notesTitle);
+        ClientUi.space(notesCard, this, 10);
+        notesCard.addView(addNoteButton);
+        ClientUi.space(notesCard, this, 8);
+        notesCard.addView(notesContainer);
 
-        Button addTagButton = new Button(this);
-        addTagButton.setText("Добавить тег");
+        ClientUi.addCard(root, notesCard, this);
+
+        LinearLayout tagsCard = ClientUi.card(this);
+
+        TextView tagsTitle = ClientUi.text(
+                this,
+                "Теги",
+                17,
+                ClientUi.TEXT
+        );
+        tagsTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+
+        Button addTagButton = ClientUi.button(
+                this,
+                "+ Добавить тег",
+                ClientUi.PRIMARY
+        );
         addTagButton.setOnClickListener(v -> showTagDialog());
 
         tagsContainer = new LinearLayout(this);
         tagsContainer.setOrientation(LinearLayout.VERTICAL);
 
-        root.addView(title);
-        root.addView(clientInfo);
-        root.addView(editButton);
-        root.addView(archiveButton);
-        root.addView(restoreButton);
-        root.addView(deleteButton);
-        root.addView(notesTitle);
-        root.addView(addNoteButton);
-        root.addView(notesContainer);
-        root.addView(tagsTitle);
-        root.addView(addTagButton);
-        root.addView(tagsContainer);
+        tagsCard.addView(tagsTitle);
+        ClientUi.space(tagsCard, this, 10);
+        tagsCard.addView(addTagButton);
+        ClientUi.space(tagsCard, this, 8);
+        tagsCard.addView(tagsContainer);
+
+        ClientUi.addCard(root, tagsCard, this);
 
         scroll.addView(root);
-
         setContentView(scroll);
     }
 
     private void loadClient() {
-
         ApiClient.getApi(getApplicationContext())
                 .getClient(clientId)
                 .enqueue(new Callback<ApiModels.Client>() {
@@ -155,31 +223,27 @@ public class ClientDetailActivity extends AppCompatActivity {
                             Call<ApiModels.Client> call,
                             Response<ApiModels.Client> response
                     ) {
-
-                        if (!response.isSuccessful()
-                                || response.body() == null) {
-
+                        if (!response.isSuccessful() || response.body() == null) {
                             showMessage("Клиент не найден");
                             return;
                         }
 
                         client = response.body();
 
-                        clientInfo.setText(
-                                "ID: " + client.id
-                                        + "\nКод: " + client.clientCode
-                                        + "\nФИО: " + client.fullName
-                                        + "\nEmail: " + client.email
-                                        + "\nТелефон: " + client.phone
-                                        + "\nДата рождения: " + client.birthDate
-                                        + "\nСтатус: " + client.clientStatus
-                                        + "\nПосещения: " + client.totalVisits
-                                        + "\nСогласие на маркетинг: "
-                                        + client.marketingConsent
-                                        + "\nУровень вовлечённости: "
-                                        + client.engagementLevel
-                                        + "\nАрхив: " + client.archived
-                        );
+                        String info =
+                                "ID: " + value(client.id)
+                                        + "\nКод клиента: " + value(client.clientCode)
+                                        + "\n\nФИО: " + value(client.fullName)
+                                        + "\nEmail: " + value(client.email)
+                                        + "\nТелефон: " + value(client.phone)
+                                        + "\nДата рождения: " + value(client.birthDate)
+                                        + "\n\nСтатус: " + value(client.clientStatus)
+                                        + "\nПосещения: " + value(client.totalVisits)
+                                        + "\nСоздан: " + value(client.createdAt)
+                                        + "\nВ архиве: "
+                                        + Boolean.TRUE.equals(client.archived);
+
+                        clientInfo.setText(info);
                     }
 
                     @Override
@@ -192,8 +256,11 @@ public class ClientDetailActivity extends AppCompatActivity {
                 });
     }
 
-    private void loadNotes() {
+    private String value(Object value) {
+        return value == null ? "—" : String.valueOf(value);
+    }
 
+    private void loadNotes() {
         ApiClient.getApi(getApplicationContext())
                 .getNotes(clientId)
                 .enqueue(new Callback<List<ApiModels.ClientNote>>() {
@@ -203,27 +270,55 @@ public class ClientDetailActivity extends AppCompatActivity {
                             Call<List<ApiModels.ClientNote>> call,
                             Response<List<ApiModels.ClientNote>> response
                     ) {
-
-                        if (!response.isSuccessful()
-                                || response.body() == null) {
+                        if (!response.isSuccessful() || response.body() == null) {
                             return;
                         }
 
                         notesContainer.removeAllViews();
 
-                        for (ApiModels.ClientNote note : response.body()) {
+                        if (response.body().isEmpty()) {
+                            notesContainer.addView(
+                                    ClientUi.text(
+                                            ClientDetailActivity.this,
+                                            "Заметок пока нет",
+                                            13,
+                                            ClientUi.MUTED
+                                    )
+                            );
+                            return;
+                        }
 
-                            TextView item = new TextView(
+                        for (ApiModels.ClientNote note : response.body()) {
+                            LinearLayout item = ClientUi.card(
                                     ClientDetailActivity.this
                             );
 
-                            item.setText(
-                                    note.content
-                                            + "\nСоздано: " + note.createdAt
+                            TextView content = ClientUi.text(
+                                    ClientDetailActivity.this,
+                                    note.content,
+                                    14,
+                                    ClientUi.TEXT
                             );
 
-                            item.setTextSize(15);
-                            item.setPadding(10, 15, 10, 15);
+                            TextView date = ClientUi.text(
+                                    ClientDetailActivity.this,
+                                    "Создано: " + value(note.createdAt),
+                                    12,
+                                    ClientUi.MUTED
+                            );
+
+                            TextView hint = ClientUi.text(
+                                    ClientDetailActivity.this,
+                                    "Нажмите для редактирования · Удерживайте для удаления",
+                                    11,
+                                    ClientUi.ACCENT
+                            );
+
+                            item.addView(content);
+                            ClientUi.space(item, ClientDetailActivity.this, 7);
+                            item.addView(date);
+                            ClientUi.space(item, ClientDetailActivity.this, 5);
+                            item.addView(hint);
 
                             item.setOnClickListener(v -> showEditNoteDialog(note));
 
@@ -232,7 +327,11 @@ public class ClientDetailActivity extends AppCompatActivity {
                                 return true;
                             });
 
-                            notesContainer.addView(item);
+                            ClientUi.addCard(
+                                    notesContainer,
+                                    item,
+                                    ClientDetailActivity.this
+                            );
                         }
                     }
 
@@ -247,7 +346,6 @@ public class ClientDetailActivity extends AppCompatActivity {
     }
 
     private void loadTags() {
-
         ApiClient.getApi(getApplicationContext())
                 .getTags(clientId)
                 .enqueue(new Callback<List<ApiModels.ClientTag>>() {
@@ -257,23 +355,39 @@ public class ClientDetailActivity extends AppCompatActivity {
                             Call<List<ApiModels.ClientTag>> call,
                             Response<List<ApiModels.ClientTag>> response
                     ) {
-
-                        if (!response.isSuccessful()
-                                || response.body() == null) {
+                        if (!response.isSuccessful() || response.body() == null) {
                             return;
                         }
 
                         tagsContainer.removeAllViews();
 
-                        for (ApiModels.ClientTag tag : response.body()) {
+                        if (response.body().isEmpty()) {
+                            tagsContainer.addView(
+                                    ClientUi.text(
+                                            ClientDetailActivity.this,
+                                            "Тегов пока нет",
+                                            13,
+                                            ClientUi.MUTED
+                                    )
+                            );
+                            return;
+                        }
 
-                            TextView item = new TextView(
-                                    ClientDetailActivity.this
+                        for (ApiModels.ClientTag tag : response.body()) {
+                            TextView item = ClientUi.text(
+                                    ClientDetailActivity.this,
+                                    "●  " + tag.name
+                                            + "     (удерживайте для удаления)",
+                                    14,
+                                    ClientUi.ACCENT
                             );
 
-                            item.setText("• " + tag.name);
-                            item.setTextSize(16);
-                            item.setPadding(10, 12, 10, 12);
+                            item.setPadding(
+                                    ClientUi.dp(ClientDetailActivity.this, 8),
+                                    ClientUi.dp(ClientDetailActivity.this, 12),
+                                    ClientUi.dp(ClientDetailActivity.this, 8),
+                                    ClientUi.dp(ClientDetailActivity.this, 12)
+                            );
 
                             item.setOnLongClickListener(v -> {
                                 confirmDeleteTag(tag.id);
@@ -294,10 +408,19 @@ public class ClientDetailActivity extends AppCompatActivity {
                 });
     }
 
-    private void showNoteDialog() {
+    private EditText createDialogInput(String hint, String initialValue) {
+        EditText input = ClientUi.edit(this, hint);
 
-        EditText input = new EditText(this);
-        input.setHint("Текст заметки");
+        if (initialValue != null) {
+            input.setText(initialValue);
+        }
+
+        return input;
+    }
+
+    private void showNoteDialog() {
+        EditText input = createDialogInput("Текст заметки", null);
+        input.setSingleLine(false);
         input.setMinLines(3);
 
         new AlertDialog.Builder(this)
@@ -305,10 +428,7 @@ public class ClientDetailActivity extends AppCompatActivity {
                 .setView(input)
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Сохранить", (dialog, which) -> {
-
-                    String content = input.getText()
-                            .toString()
-                            .trim();
+                    String content = input.getText().toString().trim();
 
                     if (content.isEmpty()) {
                         showMessage("Введите текст заметки");
@@ -327,7 +447,6 @@ public class ClientDetailActivity extends AppCompatActivity {
                                         Call<ApiModels.ClientNote> call,
                                         Response<ApiModels.ClientNote> response
                                 ) {
-
                                     if (response.isSuccessful()) {
                                         loadNotes();
                                     } else {
@@ -347,20 +466,65 @@ public class ClientDetailActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void showTagDialog() {
+    private void showEditNoteDialog(ApiModels.ClientNote note) {
+        EditText input = createDialogInput("Текст заметки", note.content);
+        input.setSingleLine(false);
+        input.setMinLines(3);
 
-        EditText input = new EditText(this);
-        input.setHint("Название тега");
+        new AlertDialog.Builder(this)
+                .setTitle("Редактирование заметки")
+                .setView(input)
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Сохранить", (dialog, which) -> {
+                    String content = input.getText().toString().trim();
+
+                    if (content.isEmpty()) {
+                        showMessage("Заметка не может быть пустой");
+                        return;
+                    }
+
+                    ApiClient.getApi(getApplicationContext())
+                            .updateNote(
+                                    clientId,
+                                    note.id,
+                                    new ApiModels.ClientNoteRequest(content)
+                            )
+                            .enqueue(new Callback<ApiModels.ClientNote>() {
+
+                                @Override
+                                public void onResponse(
+                                        Call<ApiModels.ClientNote> call,
+                                        Response<ApiModels.ClientNote> response
+                                ) {
+                                    if (response.isSuccessful()) {
+                                        loadNotes();
+                                        showMessage("Заметка обновлена");
+                                    } else {
+                                        showMessage("Ошибка изменения заметки");
+                                    }
+                                }
+
+                                @Override
+                                public void onFailure(
+                                        Call<ApiModels.ClientNote> call,
+                                        Throwable t
+                                ) {
+                                    showMessage("Ошибка соединения");
+                                }
+                            });
+                })
+                .show();
+    }
+
+    private void showTagDialog() {
+        EditText input = createDialogInput("Название тега", null);
 
         new AlertDialog.Builder(this)
                 .setTitle("Новый тег")
                 .setView(input)
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Добавить", (dialog, which) -> {
-
-                    String name = input.getText()
-                            .toString()
-                            .trim();
+                    String name = input.getText().toString().trim();
 
                     if (name.isEmpty()) {
                         showMessage("Введите название тега");
@@ -379,7 +543,6 @@ public class ClientDetailActivity extends AppCompatActivity {
                                         Call<ApiModels.ClientTag> call,
                                         Response<ApiModels.ClientTag> response
                                 ) {
-
                                     if (response.isSuccessful()) {
                                         loadTags();
                                     } else {
@@ -400,13 +563,11 @@ public class ClientDetailActivity extends AppCompatActivity {
     }
 
     private void confirmDeleteNote(long noteId) {
-
         new AlertDialog.Builder(this)
                 .setTitle("Удаление заметки")
                 .setMessage("Удалить выбранную заметку?")
                 .setNegativeButton("Нет", null)
                 .setPositiveButton("Удалить", (d, w) -> {
-
                     ApiClient.getApi(getApplicationContext())
                             .deleteNote(clientId, noteId)
                             .enqueue(new Callback<Void>() {
@@ -436,13 +597,11 @@ public class ClientDetailActivity extends AppCompatActivity {
     }
 
     private void confirmDeleteTag(long tagId) {
-
         new AlertDialog.Builder(this)
                 .setTitle("Удаление тега")
                 .setMessage("Удалить выбранный тег?")
                 .setNegativeButton("Нет", null)
                 .setPositiveButton("Удалить", (d, w) -> {
-
                     ApiClient.getApi(getApplicationContext())
                             .deleteTag(clientId, tagId)
                             .enqueue(new Callback<Void>() {
@@ -472,9 +631,7 @@ public class ClientDetailActivity extends AppCompatActivity {
     }
 
     private void archiveClient() {
-
-        if (client != null
-                && Boolean.TRUE.equals(client.archived)) {
+        if (client != null && Boolean.TRUE.equals(client.archived)) {
             showMessage("Клиент уже архивирован");
             return;
         }
@@ -488,7 +645,6 @@ public class ClientDetailActivity extends AppCompatActivity {
                             Call<Void> call,
                             Response<Void> response
                     ) {
-
                         if (response.isSuccessful()) {
                             showMessage("Клиент архивирован");
                             loadClient();
@@ -508,7 +664,6 @@ public class ClientDetailActivity extends AppCompatActivity {
     }
 
     private void restoreClient() {
-
         ApiClient.getApi(getApplicationContext())
                 .restoreClient(clientId)
                 .enqueue(new Callback<ApiModels.Client>() {
@@ -518,7 +673,6 @@ public class ClientDetailActivity extends AppCompatActivity {
                             Call<ApiModels.Client> call,
                             Response<ApiModels.Client> response
                     ) {
-
                         if (response.isSuccessful()) {
                             showMessage("Клиент восстановлен");
                             loadClient();
@@ -538,7 +692,6 @@ public class ClientDetailActivity extends AppCompatActivity {
     }
 
     private void confirmPermanentDelete() {
-
         ApiClient.getApi(getApplicationContext())
                 .getCurrentUser()
                 .enqueue(new Callback<ApiModels.User>() {
@@ -548,32 +701,28 @@ public class ClientDetailActivity extends AppCompatActivity {
                             Call<ApiModels.User> call,
                             Response<ApiModels.User> response
                     ) {
-
                         if (!response.isSuccessful()
                                 || response.body() == null
                                 || !"ADMIN".equals(response.body().role)) {
-
-                            showMessage("Только администратор может удалить клиента");
+                            showMessage(
+                                    "Только администратор может удалить клиента"
+                            );
                             return;
                         }
 
                         if (client == null
                                 || !Boolean.TRUE.equals(client.archived)) {
-
                             showMessage("Сначала архивируйте клиента");
                             return;
                         }
 
-                        new AlertDialog.Builder(
-                                ClientDetailActivity.this
-                        )
+                        new AlertDialog.Builder(ClientDetailActivity.this)
                                 .setTitle("Окончательное удаление")
                                 .setMessage(
                                         "Это действие необратимо. Удалить клиента?"
                                 )
                                 .setNegativeButton("Отмена", null)
                                 .setPositiveButton("Удалить", (d, w) -> {
-
                                     ApiClient.getApi(getApplicationContext())
                                             .permanentlyDeleteClient(clientId)
                                             .enqueue(new Callback<Void>() {
@@ -583,7 +732,6 @@ public class ClientDetailActivity extends AppCompatActivity {
                                                         Call<Void> call,
                                                         Response<Void> response
                                                 ) {
-
                                                     if (response.isSuccessful()) {
                                                         showMessage("Клиент удалён");
                                                         finish();
@@ -617,12 +765,7 @@ public class ClientDetailActivity extends AppCompatActivity {
     }
 
     private void showMessage(String message) {
-
-        Toast.makeText(
-                this,
-                message,
-                Toast.LENGTH_LONG
-        ).show();
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
     @Override
@@ -632,61 +775,5 @@ public class ClientDetailActivity extends AppCompatActivity {
         if (clientInfo != null) {
             loadClient();
         }
-    }
-
-    private void showEditNoteDialog(ApiModels.ClientNote note) {
-
-        EditText input = new EditText(this);
-
-        input.setText(note.content);
-        input.setMinLines(3);
-
-        new AlertDialog.Builder(this)
-                .setTitle("Редактирование заметки")
-                .setView(input)
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Сохранить", (dialog, which) -> {
-
-                    String content = input.getText()
-                            .toString()
-                            .trim();
-
-                    if (content.isEmpty()) {
-                        showMessage("Заметка не может быть пустой");
-                        return;
-                    }
-
-                    ApiClient.getApi(getApplicationContext())
-                            .updateNote(
-                                    clientId,
-                                    note.id,
-                                    new ApiModels.ClientNoteRequest(content)
-                            )
-                            .enqueue(new Callback<ApiModels.ClientNote>() {
-
-                                @Override
-                                public void onResponse(
-                                        Call<ApiModels.ClientNote> call,
-                                        Response<ApiModels.ClientNote> response
-                                ) {
-
-                                    if (response.isSuccessful()) {
-                                        loadNotes();
-                                        showMessage("Заметка обновлена");
-                                    } else {
-                                        showMessage("Ошибка изменения заметки");
-                                    }
-                                }
-
-                                @Override
-                                public void onFailure(
-                                        Call<ApiModels.ClientNote> call,
-                                        Throwable t
-                                ) {
-                                    showMessage("Ошибка соединения");
-                                }
-                            });
-                })
-                .show();
     }
 }

@@ -1,7 +1,6 @@
 package ru.mirea.fitness.android.ui;
 
 import android.os.Bundle;
-import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -26,76 +25,105 @@ public class MembershipTypesActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(ClientUi.BACKGROUND);
+
         container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(30, 30, 30, 30);
+        container.setPadding(
+                ClientUi.dp(this, 18),
+                ClientUi.dp(this, 20),
+                ClientUi.dp(this, 18),
+                ClientUi.dp(this, 24)
+        );
 
-        ScrollView scroll = new ScrollView(this);
+        container.addView(ClientUi.heading(this, "Типы абонементов"));
+        container.addView(ClientUi.text(
+                this, "Доступные программы клуба", 13, ClientUi.MUTED
+        ));
+
+        ClientUi.space(container, this, 18);
         scroll.addView(container);
-
         setContentView(scroll);
-
-        TextView title = new TextView(this);
-        title.setText("Типы абонементов");
-        title.setTextSize(25);
-
-        container.addView(title);
 
         loadTypes();
     }
 
     private void loadTypes() {
-
         ApiClient.getApi(getApplicationContext())
                 .getMembershipTypes()
                 .enqueue(new Callback<List<ApiModels.MembershipType>>() {
-
                     @Override
                     public void onResponse(
                             Call<List<ApiModels.MembershipType>> call,
                             Response<List<ApiModels.MembershipType>> response
                     ) {
-
-                        if (!response.isSuccessful()
-                                || response.body() == null) {
-
-                            Toast.makeText(
-                                    MembershipTypesActivity.this,
-                                    "Ошибка загрузки справочника",
-                                    Toast.LENGTH_SHORT
-                            ).show();
-
+                        if (!response.isSuccessful() || response.body() == null) {
+                            showMessage("Ошибка загрузки справочника");
                             return;
                         }
 
                         container.removeViews(
-                                1,
-                                Math.max(0, container.getChildCount() - 1)
+                                3, Math.max(0, container.getChildCount() - 3)
                         );
 
-                        for (ApiModels.MembershipType type : response.body()) {
+                        if (response.body().isEmpty()) {
+                            container.addView(ClientUi.text(
+                                    MembershipTypesActivity.this,
+                                    "Типы абонементов пока не добавлены",
+                                    14,
+                                    ClientUi.MUTED
+                            ));
+                            return;
+                        }
 
-                            TextView item = new TextView(
+                        for (ApiModels.MembershipType type : response.body()) {
+                            LinearLayout card = ClientUi.card(
                                     MembershipTypesActivity.this
                             );
 
-                            item.setText(
-                                    type.name
-                                            + "\nКод: " + type.code
-                                            + "\nПродолжительность: "
-                                            + type.durationMonths + " мес."
-                                            + "\n" + type.description
+                            TextView name = ClientUi.text(
+                                    MembershipTypesActivity.this,
+                                    type.name == null ? "Без названия" : type.name,
+                                    17,
+                                    ClientUi.TEXT
+                            );
+                            name.setTypeface(null, android.graphics.Typeface.BOLD);
+
+                            TextView code = ClientUi.text(
+                                    MembershipTypesActivity.this,
+                                    "Код: " + type.code,
+                                    12,
+                                    ClientUi.ACCENT
                             );
 
-                            item.setTextSize(16);
-                            item.setPadding(15, 20, 15, 20);
+                            TextView duration = ClientUi.text(
+                                    MembershipTypesActivity.this,
+                                    "Продолжительность: "
+                                            + type.durationMonths + " мес.",
+                                    14,
+                                    ClientUi.MUTED
+                            );
 
-                            container.addView(
-                                    item,
-                                    new LinearLayout.LayoutParams(
-                                            ViewGroup.LayoutParams.MATCH_PARENT,
-                                            ViewGroup.LayoutParams.WRAP_CONTENT
-                                    )
+                            TextView description = ClientUi.text(
+                                    MembershipTypesActivity.this,
+                                    type.description == null
+                                            ? "Описание отсутствует"
+                                            : type.description,
+                                    14,
+                                    ClientUi.TEXT
+                            );
+
+                            card.addView(name);
+                            ClientUi.space(card, MembershipTypesActivity.this, 6);
+                            card.addView(code);
+                            ClientUi.space(card, MembershipTypesActivity.this, 8);
+                            card.addView(duration);
+                            ClientUi.space(card, MembershipTypesActivity.this, 6);
+                            card.addView(description);
+
+                            ClientUi.addCard(
+                                    container, card, MembershipTypesActivity.this
                             );
                         }
                     }
@@ -105,13 +133,12 @@ public class MembershipTypesActivity extends AppCompatActivity {
                             Call<List<ApiModels.MembershipType>> call,
                             Throwable t
                     ) {
-
-                        Toast.makeText(
-                                MembershipTypesActivity.this,
-                                "Нет соединения с сервером",
-                                Toast.LENGTH_SHORT
-                        ).show();
+                        showMessage("Нет соединения с сервером");
                     }
                 });
+    }
+
+    private void showMessage(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 }

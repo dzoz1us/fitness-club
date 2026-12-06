@@ -26,19 +26,24 @@ public class AnalyticsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(ClientUi.BACKGROUND);
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(25, 25, 25, 25);
+        root.setPadding(
+                ClientUi.dp(this, 18),
+                ClientUi.dp(this, 20),
+                ClientUi.dp(this, 18),
+                ClientUi.dp(this, 24)
+        );
 
-        TextView title = new TextView(this);
-        title.setText("Аналитическая панель");
-        title.setTextSize(26);
+        root.addView(ClientUi.heading(this, "Аналитика"));
+        root.addView(ClientUi.text(
+                this, "Показатели работы фитнес-клуба", 13, ClientUi.MUTED
+        ));
 
-        root.addView(title);
-
+        ClientUi.space(root, this, 18);
         scroll.addView(root);
-
         setContentView(scroll);
 
         loadClientAnalytics();
@@ -46,65 +51,50 @@ public class AnalyticsActivity extends AppCompatActivity {
     }
 
     private void addSection(String title) {
-
-        TextView text = new TextView(this);
-
-        text.setText(title);
-        text.setTextSize(20);
-        text.setPadding(0, 25, 0, 12);
-
-        root.addView(text);
+        TextView heading = ClientUi.text(this, title, 18, ClientUi.TEXT);
+        heading.setTypeface(null, android.graphics.Typeface.BOLD);
+        root.addView(heading);
+        ClientUi.space(root, this, 10);
     }
 
     private void addMetric(String title, String value) {
+        LinearLayout card = ClientUi.card(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
 
-        TextView text = new TextView(this);
+        TextView label = ClientUi.text(this, title, 14, ClientUi.MUTED);
+        TextView result = ClientUi.text(this, value, 16, ClientUi.ACCENT);
+        result.setTypeface(null, android.graphics.Typeface.BOLD);
+        result.setGravity(android.view.Gravity.END);
 
-        text.setText(title + ": " + value);
-        text.setTextSize(16);
-        text.setPadding(10, 12, 10, 12);
+        card.addView(label, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1
+        ));
+        card.addView(result);
 
-        root.addView(text);
+        ClientUi.addCard(root, card, this);
     }
 
     private void loadClientAnalytics() {
-
         ApiClient.getApi(getApplicationContext())
                 .getClientAnalytics()
                 .enqueue(new Callback<ApiModels.ClientAnalytics>() {
-
                     @Override
                     public void onResponse(
                             Call<ApiModels.ClientAnalytics> call,
                             Response<ApiModels.ClientAnalytics> response
                     ) {
-
-                        if (!response.isSuccessful()
-                                || response.body() == null) {
+                        if (!response.isSuccessful() || response.body() == null) {
                             showError("Ошибка аналитики клиентов");
                             return;
                         }
 
-                        ApiModels.ClientAnalytics data =
-                                response.body();
+                        ApiModels.ClientAnalytics data = response.body();
 
-                        addSection("Статистика клиентов");
-
-                        addMetric(
-                                "Активные клиенты",
-                                String.valueOf(data.activeClients)
-                        );
-
-                        addMetric(
-                                "Архивные клиенты",
-                                String.valueOf(data.archivedClients)
-                        );
-
-                        addMetric(
-                                "Общее количество посещений",
-                                String.valueOf(data.totalVisits)
-                        );
-
+                        addSection("Клиенты");
+                        addMetric("Активные клиенты", String.valueOf(data.activeClients));
+                        addMetric("Архивные клиенты", String.valueOf(data.archivedClients));
+                        addMetric("Всего посещений", String.valueOf(data.totalVisits));
                         addMetric(
                                 "Среднее число посещений",
                                 String.format(
@@ -117,14 +107,9 @@ public class AnalyticsActivity extends AppCompatActivity {
                         addSection("Клиенты по статусам");
 
                         if (data.activeClientsByStatus != null) {
-
                             for (Map.Entry<String, Long> entry :
                                     data.activeClientsByStatus.entrySet()) {
-
-                                addMetric(
-                                        entry.getKey(),
-                                        String.valueOf(entry.getValue())
-                                );
+                                addMetric(entry.getKey(), String.valueOf(entry.getValue()));
                             }
                         }
                     }
@@ -140,68 +125,51 @@ public class AnalyticsActivity extends AppCompatActivity {
     }
 
     private void loadApplicationAnalytics() {
-
         ApiClient.getApi(getApplicationContext())
                 .getApplicationAnalytics()
                 .enqueue(new Callback<ApiModels.ApplicationAnalytics>() {
-
                     @Override
                     public void onResponse(
                             Call<ApiModels.ApplicationAnalytics> call,
                             Response<ApiModels.ApplicationAnalytics> response
                     ) {
-
-                        if (!response.isSuccessful()
-                                || response.body() == null) {
+                        if (!response.isSuccessful() || response.body() == null) {
                             showError("Ошибка аналитики заявок");
                             return;
                         }
 
-                        ApiModels.ApplicationAnalytics data =
-                                response.body();
+                        ApiModels.ApplicationAnalytics data = response.body();
 
-                        addSection("Статистика заявок");
-
+                        addSection("Заявки на абонементы");
                         addMetric(
                                 "Активные заявки",
                                 String.valueOf(data.activeApplications)
                         );
-
                         addMetric(
                                 "Архивные заявки",
                                 String.valueOf(data.archivedApplications)
                         );
-
                         addMetric(
                                 "Общая сумма заявок",
-                                data.totalRequestedAmount
+                                data.totalRequestedAmount == null
+                                        ? "—" : data.totalRequestedAmount
                         );
 
                         addSection("Заявки по статусам");
 
                         if (data.applicationsByStatus != null) {
-
                             for (Map.Entry<String, Long> entry :
                                     data.applicationsByStatus.entrySet()) {
-
-                                addMetric(
-                                        entry.getKey(),
-                                        String.valueOf(entry.getValue())
-                                );
+                                addMetric(entry.getKey(), String.valueOf(entry.getValue()));
                             }
                         }
 
                         addSection("Заявки по типам абонементов");
 
                         if (data.applicationsByMembershipType != null) {
-
                             for (Map.Entry<String, Long> entry :
                                     data.applicationsByMembershipType.entrySet()) {
-
-                                addMetric(
-                                        entry.getKey(),
-                                        String.valueOf(entry.getValue())
-                                );
+                                addMetric(entry.getKey(), String.valueOf(entry.getValue()));
                             }
                         }
                     }
@@ -217,11 +185,6 @@ public class AnalyticsActivity extends AppCompatActivity {
     }
 
     private void showError(String message) {
-
-        Toast.makeText(
-                this,
-                message,
-                Toast.LENGTH_SHORT
-        ).show();
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 }
