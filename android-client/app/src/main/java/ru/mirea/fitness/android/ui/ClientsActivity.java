@@ -4,6 +4,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -30,13 +32,13 @@ import okhttp3.MultipartBody;
 import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
 
-import ru.mirea.fitness.android.model.ApiModels;
-import ru.mirea.fitness.android.net.ApiClient;
-import ru.mirea.fitness.android.ui.adapter.ClientAdapter;
-
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
+
+import ru.mirea.fitness.android.model.ApiModels;
+import ru.mirea.fitness.android.net.ApiClient;
+import ru.mirea.fitness.android.ui.adapter.ClientAdapter;
 
 public class ClientsActivity extends AppCompatActivity
         implements ClientAdapter.Listener {
@@ -56,13 +58,18 @@ public class ClientsActivity extends AppCompatActivity
 
     private final List<ApiModels.Client> loadedClients = new ArrayList<>();
 
+    private int loadGeneration = 0;
+    private boolean loading = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         registerFilePickers();
         createInterface();
-        loadClients();
+
+        // Загрузка выполняется только в onResume().
+        // Это предотвращает два конкурирующих запроса при открытии экрана.
     }
 
     private void registerFilePickers() {
@@ -81,6 +88,7 @@ public class ClientsActivity extends AppCompatActivity
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(ClientUi.BACKGROUND);
+        scroll.setClipToPadding(false);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -198,10 +206,23 @@ public class ClientsActivity extends AppCompatActivity
         root.addView(pageInfo);
         ClientUi.space(root, this, 10);
 
-        RecyclerView recyclerView = new RecyclerView(this);
+        // RecyclerView измеряется по полной высоте содержимого.
+        // Внешний ScrollView прокручивает всю страницу вместе с карточками.
+        RecyclerView recyclerView = new RecyclerView(this) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int expandedHeightSpec = MeasureSpec.makeMeasureSpec(
+                        Integer.MAX_VALUE >> 2,
+                        MeasureSpec.AT_MOST
+                );
+                super.onMeasure(widthMeasureSpec, expandedHeightSpec);
+            }
+        };
+
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setNestedScrollingEnabled(false);
-        recyclerView.setOverScrollMode(RecyclerView.OVER_SCROLL_NEVER);
+        recyclerView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        recyclerView.setHasFixedSize(false);
 
         adapter = new ClientAdapter(this);
         recyclerView.setAdapter(adapter);
@@ -214,11 +235,21 @@ public class ClientsActivity extends AppCompatActivity
                 )
         );
 
-        scroll.addView(root);
+        scroll.addView(
+                root,
+                new ScrollView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+        );
+
         setContentView(scroll);
     }
 
     private void loadClients() {
+        final int generation = ++loadGeneration;
+
+        loading = true;
         pageInfo.setText("Загрузка клиентов...");
         loadedClients.clear();
         adapter.setClients(new ArrayList<>());
@@ -232,6 +263,10 @@ public class ClientsActivity extends AppCompatActivity
                                 Call<List<ApiModels.Client>> call,
                                 Response<List<ApiModels.Client>> response
                         ) {
+                            if (generation != loadGeneration) return;
+
+                            loading = false;
+
                             if (!response.isSuccessful() || response.body() == null) {
                                 pageInfo.setText("Не удалось загрузить архив");
                                 return;
@@ -239,7 +274,9 @@ public class ClientsActivity extends AppCompatActivity
 
                             loadedClients.addAll(response.body());
                             adapter.setClients(loadedClients);
-                            pageInfo.setText("В архиве: " + loadedClients.size());
+                            pageInfo.setText(
+                                    "В архиве: " + loadedClients.size()
+                            );
                         }
 
                         @Override
@@ -247,16 +284,19 @@ public class ClientsActivity extends AppCompatActivity
                                 Call<List<ApiModels.Client>> call,
                                 Throwable t
                         ) {
+                            if (generation != loadGeneration) return;
+
+                            loading = false;
                             pageInfo.setText("Ошибка соединения");
                         }
                     });
             return;
         }
 
-        loadClientPage(0);
+        loadClientPage(0, generation);
     }
 
-    private void loadClientPage(int page) {
+    private void loadClientPage(int page, int generation) {
         Map<String, String> params = new HashMap<>();
 
         String search = searchInput.getText().toString().trim();
@@ -267,7 +307,7 @@ public class ClientsActivity extends AppCompatActivity
         params.put("page", String.valueOf(page));
         params.put("size", "100");
         params.put("sortBy", "id");
-        params.put("sortDirection", "desc");
+        params.put("direction", "desc");
 
         ApiClient.getApi(getApplicationContext())
                 .getClients(params)
@@ -277,7 +317,10 @@ public class ClientsActivity extends AppCompatActivity
                             Call<ApiModels.Page<ApiModels.Client>> call,
                             Response<ApiModels.Page<ApiModels.Client>> response
                     ) {
+                        if (generation != loadGeneration) return;
+
                         if (!response.isSuccessful() || response.body() == null) {
+                            loading = false;
                             pageInfo.setText("Ошибка загрузки клиентов");
                             return;
                         }
@@ -289,10 +332,14 @@ public class ClientsActivity extends AppCompatActivity
                         }
 
                         if (!result.last) {
-                            loadClientPage(page + 1);
+                            loadClientPage(page + 1, generation);
                         } else {
-                            adapter.setClients(loadedClients);
-                            pageInfo.setText("Всего клиентов: " + loadedClients.size());
+                            loading = false;
+                            adapter.setClients(new ArrayList<>(loadedClients));
+                            pageInfo.setText(
+                                    "Всего клиентов: " + result.totalElements
+                                            + " · Показано: " + loadedClients.size()
+                            );
                         }
                     }
 
@@ -301,6 +348,9 @@ public class ClientsActivity extends AppCompatActivity
                             Call<ApiModels.Page<ApiModels.Client>> call,
                             Throwable t
                     ) {
+                        if (generation != loadGeneration) return;
+
+                        loading = false;
                         pageInfo.setText("Сервер недоступен");
                     }
                 });
@@ -466,7 +516,10 @@ public class ClientsActivity extends AppCompatActivity
                                             "Строк: " + result.totalRows
                                                     + "\nИмпортировано: " + result.importedRows
                                                     + "\nПропущено: " + result.skippedRows
-                                                    + (result.errors == null ? "" : "\n" + android.text.TextUtils.join("\n", result.errors))
+                                                    + (result.errors == null ? "" :
+                                                    "\n" + android.text.TextUtils.join(
+                                                            "\n", result.errors
+                                                    ))
                                     )
                                     .setPositiveButton("OK", (d, w) -> loadClients())
                                     .show();
@@ -493,6 +546,8 @@ public class ClientsActivity extends AppCompatActivity
     @Override
     protected void onResume() {
         super.onResume();
-        if (adapter != null) loadClients();
+        if (adapter != null) {
+            loadClients();
+        }
     }
 }

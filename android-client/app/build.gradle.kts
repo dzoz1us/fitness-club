@@ -17,7 +17,11 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "API_BASE_URL", "\"https://example.invalid/api/\"")
+        buildConfigField(
+            "String",
+            "API_BASE_URL",
+            "\"https://example.invalid/api/\""
+        )
     }
 
     buildTypes {
@@ -25,14 +29,22 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
 
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/api/\"")
+            buildConfigField(
+                "String",
+                "API_BASE_URL",
+                "\"http://10.0.2.2:8080/api/\""
+            )
         }
 
         release {
             isMinifyEnabled = true
             isShrinkResources = true
 
-            buildConfigField("String", "API_BASE_URL", "\"https://example.invalid/api/\"")
+            buildConfigField(
+                "String",
+                "API_BASE_URL",
+                "\"https://example.invalid/api/\""
+            )
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -64,7 +76,6 @@ android {
 }
 
 dependencies {
-    // AndroidX
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity:1.10.1")
     implementation("androidx.coordinatorlayout:coordinatorlayout:1.2.0")
@@ -72,20 +83,15 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
 
-    // Material Design
     implementation("com.google.android.material:material:1.12.0")
 
-    // Retrofit
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
 
-    // OkHttp
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
-    // Gson
     implementation("com.google.code.gson:gson:2.11.0")
 
-    // Tests
     testImplementation("junit:junit:4.13.2")
 
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

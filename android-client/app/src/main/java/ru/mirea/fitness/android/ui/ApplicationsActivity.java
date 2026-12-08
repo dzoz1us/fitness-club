@@ -1,6 +1,8 @@
 package ru.mirea.fitness.android.ui;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -11,172 +13,216 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-
-import ru.mirea.fitness.android.model.ApiModels;
-import ru.mirea.fitness.android.net.ApiClient;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+import ru.mirea.fitness.android.model.ApiModels;
+import ru.mirea.fitness.android.net.ApiClient;
+
 public class ApplicationsActivity extends AppCompatActivity {
 
-    private LinearLayout container;
-
+    private LinearLayout listContainer;
     private EditText searchInput;
-
     private TextView pageInfo;
+    private Button previousButton;
+    private Button nextButton;
+    private Button archiveModeButton;
 
     private int page = 0;
     private final int pageSize = 15;
 
     private boolean archivedMode = false;
-
-    private List<ApiModels.MembershipType> membershipTypes =
-            new ArrayList<>();
+    private boolean loading = false;
+    private int loadGeneration = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         createInterface();
-
-        loadMembershipTypes();
-        loadApplications();
     }
 
     private void createInterface() {
-
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(ClientUi.BACKGROUND);
 
-        container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(25, 25, 25, 25);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(
+                ClientUi.dp(this, 18),
+                ClientUi.dp(this, 18),
+                ClientUi.dp(this, 18),
+                ClientUi.dp(this, 24)
+        );
 
-        scroll.addView(container);
+        root.addView(ClientUi.heading(this, "Заявки на абонементы"));
+        root.addView(ClientUi.text(
+                this, "Управление заявками клиентов", 13, ClientUi.MUTED
+        ));
+        ClientUi.space(root, this, 16);
 
-        TextView title = new TextView(this);
-        title.setText("Заявки на абонементы");
-        title.setTextSize(24);
+        LinearLayout searchCard = ClientUi.card(this);
 
-        searchInput = new EditText(this);
-        searchInput.setHint("Поиск заявок");
+        searchInput = ClientUi.edit(this, "Поиск по клиенту, типу или статусу");
 
-        Button searchButton = new Button(this);
-        searchButton.setText("Найти");
+        Button searchButton = ClientUi.button(
+                this, "Найти", ClientUi.PRIMARY
+        );
         searchButton.setOnClickListener(v -> {
             page = 0;
             loadApplications();
         });
 
-        Button addButton = new Button(this);
-        addButton.setText("Создать заявку");
-        addButton.setOnClickListener(v -> showApplicationForm(null));
+        searchCard.addView(searchInput);
+        ClientUi.space(searchCard, this, 8);
+        searchCard.addView(searchButton);
+        ClientUi.addCard(root, searchCard, this);
 
-        Button archiveModeButton = new Button(this);
-        archiveModeButton.setText("Активные / Архивные");
+        LinearLayout actions = ClientUi.card(this);
+
+        Button addButton = ClientUi.button(
+                this, "+ Создать заявку", ClientUi.PRIMARY
+        );
+        addButton.setOnClickListener(v -> openApplicationForm(-1));
+
+        archiveModeButton = ClientUi.button(
+                this, "Показать архив", ClientUi.SURFACE
+        );
         archiveModeButton.setOnClickListener(v -> {
             archivedMode = !archivedMode;
             page = 0;
+            archiveModeButton.setText(
+                    archivedMode ? "Показать активные" : "Показать архив"
+            );
             loadApplications();
         });
 
-        pageInfo = new TextView(this);
-        pageInfo.setTextSize(14);
+        Button refreshButton = ClientUi.button(
+                this, "Обновить список", ClientUi.SURFACE
+        );
+        refreshButton.setOnClickListener(v -> loadApplications());
 
-        Button previous = new Button(this);
-        previous.setText("Предыдущая");
-        previous.setOnClickListener(v -> {
-            if (page > 0) {
+        actions.addView(addButton);
+        ClientUi.space(actions, this, 8);
+        actions.addView(archiveModeButton);
+        ClientUi.space(actions, this, 8);
+        actions.addView(refreshButton);
+
+        ClientUi.addCard(root, actions, this);
+
+        pageInfo = ClientUi.text(
+                this, "Загрузка заявок...", 12, ClientUi.MUTED
+        );
+        root.addView(pageInfo);
+        ClientUi.space(root, this, 8);
+
+        LinearLayout pagination = new LinearLayout(this);
+        pagination.setOrientation(LinearLayout.HORIZONTAL);
+
+        previousButton = ClientUi.button(
+                this, "Назад", ClientUi.SURFACE
+        );
+        previousButton.setOnClickListener(v -> {
+            if (page > 0 && !loading) {
                 page--;
                 loadApplications();
             }
         });
 
-        Button next = new Button(this);
-        next.setText("Следующая");
-        next.setOnClickListener(v -> {
-            page++;
-            loadApplications();
+        nextButton = ClientUi.button(
+                this, "Далее", ClientUi.SURFACE
+        );
+        nextButton.setOnClickListener(v -> {
+            if (!loading) {
+                page++;
+                loadApplications();
+            }
         });
 
-        container.addView(title);
-        container.addView(searchInput);
-        container.addView(searchButton);
-        container.addView(addButton);
-        container.addView(archiveModeButton);
-        container.addView(pageInfo);
-        container.addView(previous);
-        container.addView(next);
+        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1
+        );
+        half.setMargins(0, 0, ClientUi.dp(this, 5), 0);
+        pagination.addView(previousButton, half);
+
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1
+        );
+        second.setMargins(ClientUi.dp(this, 5), 0, 0, 0);
+        pagination.addView(nextButton, second);
+
+        root.addView(pagination);
+        ClientUi.space(root, this, 12);
+
+        listContainer = new LinearLayout(this);
+        listContainer.setOrientation(LinearLayout.VERTICAL);
+        root.addView(listContainer);
+
+        scroll.addView(
+                root,
+                new ScrollView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+        );
 
         setContentView(scroll);
     }
 
-    private void loadMembershipTypes() {
+    private void openApplicationForm(long id) {
+        Intent intent = new Intent(
+                this,
+                MembershipApplicationFormActivity.class
+        );
 
-        ApiClient.getApi(getApplicationContext())
-                .getMembershipTypes()
-                .enqueue(new Callback<List<ApiModels.MembershipType>>() {
+        if (id > 0) {
+            intent.putExtra("application_id", id);
+        }
 
-                    @Override
-                    public void onResponse(
-                            Call<List<ApiModels.MembershipType>> call,
-                            Response<List<ApiModels.MembershipType>> response
-                    ) {
-
-                        if (response.isSuccessful()
-                                && response.body() != null) {
-
-                            membershipTypes = response.body();
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(
-                            Call<List<ApiModels.MembershipType>> call,
-                            Throwable t
-                    ) {
-                        showMessage("Не удалось загрузить типы абонементов");
-                    }
-                });
+        startActivity(intent);
     }
 
     private void loadApplications() {
+        final int generation = ++loadGeneration;
 
-        container.removeViews(
-                8,
-                Math.max(0, container.getChildCount() - 8)
-        );
+        loading = true;
+        listContainer.removeAllViews();
+        pageInfo.setText("Загрузка заявок...");
+        previousButton.setEnabled(false);
+        nextButton.setEnabled(false);
 
         if (archivedMode) {
-
             ApiClient.getApi(getApplicationContext())
                     .getArchivedApplications()
                     .enqueue(new Callback<List<ApiModels.MembershipApplication>>() {
-
                         @Override
                         public void onResponse(
                                 Call<List<ApiModels.MembershipApplication>> call,
                                 Response<List<ApiModels.MembershipApplication>> response
                         ) {
+                            if (generation != loadGeneration) return;
 
-                            if (!response.isSuccessful()
-                                    || response.body() == null) {
+                            loading = false;
 
-                                showMessage("Ошибка загрузки архива");
+                            if (!response.isSuccessful() || response.body() == null) {
+                                pageInfo.setText("Ошибка загрузки архива");
                                 return;
                             }
 
                             List<ApiModels.MembershipApplication> items =
                                     response.body();
 
-                            pageInfo.setText(
-                                    "Архивных заявок: " + items.size()
-                            );
+                            pageInfo.setText("Архивных заявок: " + items.size());
 
                             for (ApiModels.MembershipApplication item : items) {
                                 addApplicationItem(item, true);
@@ -188,19 +234,18 @@ public class ApplicationsActivity extends AppCompatActivity {
                                 Call<List<ApiModels.MembershipApplication>> call,
                                 Throwable t
                         ) {
-                            showMessage("Ошибка соединения");
+                            if (generation != loadGeneration) return;
+
+                            loading = false;
+                            pageInfo.setText("Ошибка соединения");
                         }
                     });
-
             return;
         }
 
-        String search = searchInput.getText()
-                .toString()
-                .trim();
-
         Map<String, String> params = new HashMap<>();
 
+        String search = searchInput.getText().toString().trim();
         if (!search.isEmpty()) {
             params.put("search", search);
         }
@@ -208,22 +253,24 @@ public class ApplicationsActivity extends AppCompatActivity {
         params.put("page", String.valueOf(page));
         params.put("size", String.valueOf(pageSize));
         params.put("sortBy", "createdAt");
-        params.put("sortDirection", "DESC");
+        params.put("direction", "DESC");
 
         ApiClient.getApi(getApplicationContext())
                 .getApplications(params)
                 .enqueue(new Callback<ApiModels.Page<ApiModels.MembershipApplication>>() {
-
                     @Override
                     public void onResponse(
                             Call<ApiModels.Page<ApiModels.MembershipApplication>> call,
                             Response<ApiModels.Page<ApiModels.MembershipApplication>> response
                     ) {
+                        if (generation != loadGeneration) return;
 
-                        if (!response.isSuccessful()
-                                || response.body() == null) {
+                        loading = false;
 
-                            showMessage("Ошибка загрузки заявок");
+                        if (!response.isSuccessful() || response.body() == null) {
+                            pageInfo.setText(
+                                    "Ошибка загрузки заявок: HTTP " + response.code()
+                            );
                             return;
                         }
 
@@ -233,14 +280,16 @@ public class ApplicationsActivity extends AppCompatActivity {
                         pageInfo.setText(
                                 "Страница: " + (result.number + 1)
                                         + " из " + result.totalPages
-                                        + "\nВсего заявок: "
-                                        + result.totalElements
+                                        + "\nВсего заявок: " + result.totalElements
                         );
 
-                        for (ApiModels.MembershipApplication item :
-                                result.content) {
+                        previousButton.setEnabled(!result.first);
+                        nextButton.setEnabled(!result.last);
 
-                            addApplicationItem(item, false);
+                        if (result.content != null) {
+                            for (ApiModels.MembershipApplication item : result.content) {
+                                addApplicationItem(item, false);
+                            }
                         }
                     }
 
@@ -249,7 +298,10 @@ public class ApplicationsActivity extends AppCompatActivity {
                             Call<ApiModels.Page<ApiModels.MembershipApplication>> call,
                             Throwable t
                     ) {
-                        showMessage("Ошибка соединения");
+                        if (generation != loadGeneration) return;
+
+                        loading = false;
+                        pageInfo.setText("Ошибка соединения");
                     }
                 });
     }
@@ -258,224 +310,81 @@ public class ApplicationsActivity extends AppCompatActivity {
             ApiModels.MembershipApplication item,
             boolean archived
     ) {
+        LinearLayout card = ClientUi.card(this);
 
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(12, 15, 12, 15);
+        String typeName = item.membershipTypeName == null
+                ? item.membershipType
+                : item.membershipTypeName;
 
-        TextView info = new TextView(this);
+        String comment = item.comment == null || item.comment.trim().isEmpty()
+                ? "—"
+                : item.comment;
 
-        info.setText(
+        TextView info = ClientUi.text(
+                this,
                 "Заявка №" + item.id
-                        + "\nКлиент: " + item.clientFullName
-                        + "\nТип: " + item.membershipTypeName
-                        + "\nСтоимость: " + item.price
-                        + "\nДата начала: " + item.startDate
-                        + "\nСтатус: " + item.status
-                        + "\nКомментарий: " + item.comment
+                        + "\nКлиент: " + safe(item.clientFullName)
+                        + "\nАбонемент: " + safe(typeName)
+                        + "\nСтоимость: " + safe(item.price)
+                        + "\nДата начала: " + safe(item.startDate)
+                        + "\nСтатус: " + formatStatus(item.status)
+                        + "\nКомментарий: " + comment,
+                14,
+                ClientUi.TEXT
         );
 
-        info.setTextSize(15);
-
         card.addView(info);
+        ClientUi.space(card, this, 10);
 
-        Button editButton = new Button(this);
-        editButton.setText(
-                archived ? "Восстановить" : "Редактировать"
+        Button editButton = ClientUi.button(
+                this,
+                archived ? "Восстановить" : "Редактировать",
+                archived ? ClientUi.SUCCESS : ClientUi.PRIMARY
         );
 
         editButton.setOnClickListener(v -> {
-
             if (archived) {
                 restoreApplication(item.id);
             } else {
-                showApplicationForm(item);
+                openApplicationForm(item.id);
             }
         });
 
         card.addView(editButton);
 
         if (!archived) {
+            ClientUi.space(card, this, 7);
 
-            Button archiveButton = new Button(this);
-            archiveButton.setText("Архивировать");
-
-            archiveButton.setOnClickListener(v ->
-                    archiveApplication(item.id)
+            Button archiveButton = ClientUi.button(
+                    this, "Архивировать", ClientUi.DANGER
             );
-
+            archiveButton.setOnClickListener(v -> confirmArchive(item.id));
             card.addView(archiveButton);
         }
 
-        container.addView(card);
-
-        ViewDivider divider = new ViewDivider(this);
-        container.addView(divider);
+        ClientUi.addCard(listContainer, card, this);
     }
 
-    private void showApplicationForm(
-            ApiModels.MembershipApplication existing
-    ) {
-
-        LinearLayout form = new LinearLayout(this);
-        form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(15, 5, 15, 5);
-
-        EditText clientId = createInput("ID клиента");
-        EditText type = createInput("Код типа абонемента");
-        EditText status = createInput("NEW / APPROVED / REJECTED / CANCELLED / COMPLETED");
-        EditText price = createInput("Стоимость");
-        EditText startDate = createInput("Дата начала ГГГГ-ММ-ДД");
-        EditText comment = createInput("Комментарий");
-
-        form.addView(clientId);
-        form.addView(type);
-        form.addView(status);
-        form.addView(price);
-        form.addView(startDate);
-        form.addView(comment);
-
-        if (existing != null) {
-
-            clientId.setText(String.valueOf(existing.clientId));
-            type.setText(existing.membershipType);
-            status.setText(existing.status);
-            price.setText(existing.price);
-            startDate.setText(existing.startDate);
-            comment.setText(existing.comment);
-        }
-
+    private void confirmArchive(long id) {
         new AlertDialog.Builder(this)
-                .setTitle(
-                        existing == null
-                                ? "Создание заявки"
-                                : "Изменение заявки"
-                )
-                .setView(form)
+                .setTitle("Архивирование заявки")
+                .setMessage("Переместить заявку в архив?")
                 .setNegativeButton("Отмена", null)
-                .setPositiveButton("Сохранить", (dialog, which) -> {
-
-                    try {
-
-                        long id = Long.parseLong(
-                                clientId.getText().toString().trim()
-                        );
-
-                        String typeValue = type.getText().toString().trim();
-
-                        String statusValue = status.getText()
-                                .toString()
-                                .trim()
-                                .toUpperCase();
-
-                        String priceValue = price.getText()
-                                .toString()
-                                .trim();
-
-                        String dateValue = startDate.getText()
-                                .toString()
-                                .trim();
-
-                        String commentValue = comment.getText()
-                                .toString()
-                                .trim();
-
-                        if (typeValue.isEmpty()
-                                || priceValue.isEmpty()
-                                || dateValue.isEmpty()) {
-
-                            showMessage("Заполните обязательные поля");
-                            return;
-                        }
-
-                        java.time.LocalDate.parse(dateValue);
-
-                        new java.math.BigDecimal(priceValue);
-
-                        ApiModels.MembershipApplicationRequest request =
-                                new ApiModels.MembershipApplicationRequest(
-                                        id,
-                                        typeValue,
-                                        statusValue,
-                                        priceValue,
-                                        dateValue,
-                                        commentValue
-                                );
-
-                        Call<ApiModels.MembershipApplication> call;
-
-                        if (existing == null) {
-
-                            call = ApiClient.getApi(getApplicationContext())
-                                    .createApplication(request);
-
-                        } else {
-
-                            call = ApiClient.getApi(getApplicationContext())
-                                    .updateApplication(
-                                            existing.id,
-                                            request
-                                    );
-                        }
-
-                        call.enqueue(
-                                new Callback<ApiModels.MembershipApplication>() {
-
-                                    @Override
-                                    public void onResponse(
-                                            Call<ApiModels.MembershipApplication> call,
-                                            Response<ApiModels.MembershipApplication> response
-                                    ) {
-
-                                        if (response.isSuccessful()) {
-                                            showMessage("Заявка сохранена");
-                                            loadApplications();
-                                        } else {
-                                            showMessage(
-                                                    "Ошибка сохранения заявки: "
-                                                            + response.code()
-                                            );
-                                        }
-                                    }
-
-                                    @Override
-                                    public void onFailure(
-                                            Call<ApiModels.MembershipApplication> call,
-                                            Throwable t
-                                    ) {
-                                        showMessage("Ошибка соединения");
-                                    }
-                                }
-                        );
-
-                    } catch (Exception e) {
-                        showMessage("Проверьте введённые данные");
-                    }
-                })
+                .setPositiveButton("Архивировать", (dialog, which) ->
+                        archiveApplication(id)
+                )
                 .show();
     }
 
-    private EditText createInput(String hint) {
-
-        EditText input = new EditText(this);
-        input.setHint(hint);
-        input.setSingleLine(true);
-
-        return input;
-    }
-
     private void archiveApplication(long id) {
-
         ApiClient.getApi(getApplicationContext())
                 .archiveApplication(id)
                 .enqueue(new Callback<Void>() {
-
                     @Override
                     public void onResponse(
                             Call<Void> call,
                             Response<Void> response
                     ) {
-
                         if (response.isSuccessful()) {
                             showMessage("Заявка архивирована");
                             loadApplications();
@@ -485,27 +394,21 @@ public class ApplicationsActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void onFailure(
-                            Call<Void> call,
-                            Throwable t
-                    ) {
+                    public void onFailure(Call<Void> call, Throwable t) {
                         showMessage("Ошибка соединения");
                     }
                 });
     }
 
     private void restoreApplication(long id) {
-
         ApiClient.getApi(getApplicationContext())
                 .restoreApplication(id)
                 .enqueue(new Callback<Void>() {
-
                     @Override
                     public void onResponse(
                             Call<Void> call,
                             Response<Void> response
                     ) {
-
                         if (response.isSuccessful()) {
                             showMessage("Заявка восстановлена");
                             loadApplications();
@@ -515,29 +418,44 @@ public class ApplicationsActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void onFailure(
-                            Call<Void> call,
-                            Throwable t
-                    ) {
+                    public void onFailure(Call<Void> call, Throwable t) {
                         showMessage("Ошибка соединения");
                     }
                 });
     }
 
-    private void showMessage(String message) {
+    private String formatStatus(String status) {
+        if (status == null) return "—";
 
-        Toast.makeText(
-                this,
-                message,
-                Toast.LENGTH_LONG
-        ).show();
+        switch (status.toUpperCase(Locale.ROOT)) {
+            case "NEW":
+                return "Новая";
+            case "APPROVED":
+                return "Одобрена";
+            case "REJECTED":
+                return "Отклонена";
+            case "CANCELLED":
+                return "Отменена";
+            case "COMPLETED":
+                return "Завершена";
+            default:
+                return status;
+        }
+    }
+
+    private String safe(String value) {
+        return value == null || value.trim().isEmpty() ? "—" : value;
+    }
+
+    private void showMessage(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
 
-        if (container != null) {
+        if (listContainer != null) {
             loadApplications();
         }
     }
